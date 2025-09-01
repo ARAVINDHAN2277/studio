@@ -76,7 +76,7 @@ export default function Home() {
               <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-white drop-shadow-lg">
                 TourneyGrid
               </h1>
-              <p className="mt-4 max-w-2xl mx-auto text-lg md:text-xl text-foreground drop-shadow-md">
+              <p className="mt-4 max-w-2xl mx-auto text-lg md:text-xl text-primary-foreground drop-shadow-md">
                 Your Ultimate Sports Tournament Management System. Effortlessly create, manage, and join tournaments with real-time updates and seamless team coordination.
               </p>
               <div className="mt-8">
