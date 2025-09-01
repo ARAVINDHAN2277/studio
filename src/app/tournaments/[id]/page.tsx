@@ -78,7 +78,7 @@ export default function TournamentDetailPage() {
 
     const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'PPP') : 'N/A';
     const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'PPP') : 'N/A';
-    const isOrganizer = user?.uid === tournament.organizerId;
+    const isOrganizer = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
     const registrationPercentage = tournament.teams > 0 ? ((tournament.registeredTeams || 0) / tournament.teams) * 100 : 0;
 
     return (
