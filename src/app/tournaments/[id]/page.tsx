@@ -2,8 +2,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getTournament } from '@/lib/firestore';
-import { Tournament } from '@/lib/types';
+import { getTournament, getApprovedTeams } from '@/lib/firestore';
+import { Tournament, Team } from '@/lib/types';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -14,6 +14,14 @@ import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import Link from 'next/link';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const TournamentDetailSkeleton = () => (
     <Card>
@@ -41,17 +49,19 @@ export default function TournamentDetailPage() {
     const router = useRouter();
     const { user, userProfile } = useAuth();
     const [tournament, setTournament] = useState<Tournament | null>(null);
+    const [approvedTeams, setApprovedTeams] = useState<Team[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        if (typeof id !== 'string') {
+        const tournamentId = typeof id === 'string' ? id : '';
+        if (!tournamentId) {
             router.push('/dashboard');
             return;
         }
 
         async function fetchTournament() {
             try {
-                const fetchedTournament = await getTournament(id);
+                const fetchedTournament = await getTournament(tournamentId);
                 if (!fetchedTournament) {
                     router.push('/dashboard');
                 } else {
@@ -66,6 +76,12 @@ export default function TournamentDetailPage() {
         }
 
         fetchTournament();
+
+        const unsubscribe = getApprovedTeams(tournamentId, (teams) => {
+            setApprovedTeams(teams);
+        });
+
+        return () => unsubscribe();
     }, [id, router]);
 
     if (loading) {
@@ -147,12 +163,32 @@ export default function TournamentDetailPage() {
                         </div>
                     </div>
 
-                    {/* Placeholder for more details like registered teams list, schedule, etc. */}
                     <div className="space-y-4">
-                         <h3 className="text-xl font-semibold">Registered Teams</h3>
-                         <div className="border rounded-lg p-8 text-center text-muted-foreground">
-                            <p>List of registered teams will appear here once approved.</p>
-                         </div>
+                         <h3 className="text-xl font-semibold">Approved Teams</h3>
+                         {approvedTeams.length > 0 ? (
+                             <Card>
+                                 <Table>
+                                     <TableHeader>
+                                         <TableRow>
+                                             <TableHead>Team Name</TableHead>
+                                             <TableHead>Manager Name</TableHead>
+                                         </TableRow>
+                                     </TableHeader>
+                                     <TableBody>
+                                         {approvedTeams.map((team) => (
+                                             <TableRow key={team.id}>
+                                                 <TableCell className="font-medium">{team.teamName}</TableCell>
+                                                 <TableCell>{team.managerName}</TableCell>
+                                             </TableRow>
+                                         ))}
+                                     </TableBody>
+                                 </Table>
+                             </Card>
+                         ) : (
+                             <div className="border rounded-lg p-8 text-center text-muted-foreground">
+                                 <p>No teams have been approved yet.</p>
+                             </div>
+                         )}
                     </div>
 
                 </CardContent>

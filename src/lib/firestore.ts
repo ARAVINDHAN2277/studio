@@ -166,6 +166,19 @@ export async function updateTeamRegistrationStatus(teamId: string, tournamentId:
     }
 }
 
+export function getApprovedTeams(tournamentId: string, callback: (teams: Team[]) => void): Unsubscribe {
+    const q = query(
+        collection(db, 'teams'),
+        where('tournamentId', '==', tournamentId),
+        where('status', '==', 'approved'),
+        orderBy('teamName')
+    );
+
+    return onSnapshot(q, (querySnapshot) => {
+        const teams = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Team));
+        callback(teams);
+    });
+}
 
 
 // Leaderboard
