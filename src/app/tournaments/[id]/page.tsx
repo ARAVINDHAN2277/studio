@@ -67,37 +67,23 @@ export default function TournamentDetailPage() {
             return;
         }
 
-        let unsubTournament: (() => void) | undefined;
-        let unsubTeams: (() => void) | undefined;
-
-        async function fetchAndSubscribe() {
-            try {
-                unsubTournament = getTournament(tournamentId, (fetchedTournament) => {
-                     if (!fetchedTournament) {
-                        toast({ variant: "destructive", title: "Tournament not found."});
-                        router.push('/dashboard');
-                        return;
-                    }
-                    setTournament(fetchedTournament);
-                });
-                
-                unsubTeams = getApprovedTeams(tournamentId, (teams) => {
-                    setApprovedTeams(teams);
-                });
-
-            } catch (error) {
-                console.error("Failed to fetch tournament:", error);
+        const unsubTournament = getTournament(tournamentId, (fetchedTournament) => {
+             if (!fetchedTournament) {
+                toast({ variant: "destructive", title: "Tournament not found."});
                 router.push('/dashboard');
-            } finally {
-                setLoading(false);
+                return;
             }
-        }
-
-        fetchAndSubscribe();
+            setTournament(fetchedTournament);
+            setLoading(false);
+        });
+        
+        const unsubTeams = getApprovedTeams(tournamentId, (teams) => {
+            setApprovedTeams(teams);
+        });
 
         return () => {
-            if (unsubTournament) unsubTournament();
-            if (unsubTeams) unsubTeams();
+            unsubTournament();
+            unsubTeams();
         };
     }, [id, router, toast]);
 
@@ -152,10 +138,10 @@ export default function TournamentDetailPage() {
     const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'PPP') : 'N/A';
     const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'PPP') : 'N/A';
     const isOrganizer = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
-    const registrationPercentage = tournament.teams > 0 ? ((tournament.registeredTeams || 0) / tournament.teams) * 100 : 0;
-    const areAllTeamsRegistered = (tournament.registeredTeams || 0) === tournament.teams;
+    const registrationPercentage = tournament.teams > 0 ? ((approvedTeams.length || 0) / tournament.teams) * 100 : 0;
+    const areAllTeamsApproved = approvedTeams.length === tournament.teams;
     
-    const canShowScheduleGenerator = isOrganizer && areAllTeamsRegistered && !tournament.schedule;
+    const canShowScheduleGenerator = isOrganizer && areAllTeamsApproved && !tournament.schedule;
     const canShowPendingSchedule = isOrganizer && tournament.schedule && tournament.scheduleStatus === 'pending';
     const canShowApprovedSchedule = tournament.schedule && tournament.scheduleStatus === 'approved';
 
@@ -219,7 +205,7 @@ export default function TournamentDetailPage() {
                         <div className="space-y-2">
                              <div className="flex justify-between items-center text-md text-muted-foreground">
                                 <span>Teams Approved</span>
-                                <span>{tournament.registeredTeams || 0} / {tournament.teams}</span>
+                                <span>{approvedTeams.length} / {tournament.teams}</span>
                             </div>
                             <Progress value={registrationPercentage} aria-label={`${registrationPercentage}% of teams registered`} />
                         </div>
@@ -259,14 +245,14 @@ export default function TournamentDetailPage() {
                 <Card>
                     <CardHeader>
                         <CardTitle>Generate Schedule</CardTitle>
-                        <CardDescription>All teams are registered. You can now generate the tournament schedule.</CardDescription>
+                        <CardDescription>All teams have been approved. Provide a list of available venues (one per line) to generate the tournament schedule. The algorithm will create a round-robin schedule and attempt to minimize travel distance for away teams.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                         <div>
                             <label htmlFor="venues" className="block text-sm font-medium text-foreground mb-2">Available Venues</label>
                             <Textarea
                                 id="venues"
-                                placeholder="Enter each venue on a new line..."
+                                placeholder="e.g.,&#10;Main Stadium&#10;Community Field&#10;North Park Arena"
                                 className="min-h-[100px]"
                                 value={venues}
                                 onChange={(e) => setVenues(e.target.value)}
@@ -317,4 +303,5 @@ export default function TournamentDetailPage() {
             )}
         </div>
     );
-}
+
+    
