@@ -1,5 +1,6 @@
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -71,9 +72,15 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
             <Shield className="mr-2 h-4 w-4" /> Manage
           </Button>
         ) : canRegister ? (
-          <Button className="w-full" disabled={isFull}>
-            {isFull ? 'Registration Closed' : 'Register Your Team'}
-          </Button>
+           isFull ? (
+             <Button className="w-full" disabled>Registration Closed</Button>
+           ) : (
+            <Link href="/register-team" className="w-full">
+              <Button className="w-full">
+                Register Your Team
+              </Button>
+            </Link>
+           )
         ) : (
           <Button className="w-full" variant="secondary">
             View Details
