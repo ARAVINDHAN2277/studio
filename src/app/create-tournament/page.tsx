@@ -4,15 +4,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Loader2 } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
+import { addTournament } from '@/lib/firestore';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 const tournamentSchema = z.object({
   name: z.string().min(3, { message: 'Tournament name must be at least 3 characters.' }),
@@ -24,6 +27,9 @@ const tournamentSchema = z.object({
 
 export default function CreateTournamentPage() {
   const { toast } = useToast();
+  const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
   const form = useForm<z.infer<typeof tournamentSchema>>({
     resolver: zodResolver(tournamentSchema),
     defaultValues: {
@@ -33,13 +39,26 @@ export default function CreateTournamentPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof tournamentSchema>) {
-    console.log(values);
-    toast({
-      title: 'Tournament Created!',
-      description: `The tournament "${values.name}" has been successfully created.`,
-    });
-    form.reset();
+  async function onSubmit(values: z.infer<typeof tournamentSchema>) {
+    setIsSubmitting(true);
+    try {
+      await addTournament(values);
+      toast({
+        title: 'Tournament Created!',
+        description: `The tournament "${values.name}" has been successfully created.`,
+      });
+      form.reset();
+      router.push('/dashboard');
+    } catch (error) {
+      console.error('Failed to create tournament:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Creation Failed',
+        description: 'There was an error creating the tournament. Please try again.',
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   return (
@@ -171,7 +190,8 @@ export default function CreateTournamentPage() {
                   )}
                 />
               </div>
-              <Button type="submit" size="lg" className="w-full">
+              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Create Tournament
               </Button>
             </form>

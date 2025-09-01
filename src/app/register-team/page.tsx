@@ -7,8 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { registerTeam } from '@/lib/firestore';
+import { useState } from 'react';
 
 const playerSchema = z.object({
   name: z.string().min(2, { message: "Player's name must be at least 2 characters." }),
@@ -24,6 +26,8 @@ const teamRegistrationSchema = z.object({
 
 export default function TeamRegistrationPage() {
   const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  
   const form = useForm<z.infer<typeof teamRegistrationSchema>>({
     resolver: zodResolver(teamRegistrationSchema),
     defaultValues: {
@@ -39,13 +43,24 @@ export default function TeamRegistrationPage() {
     name: 'players',
   });
 
-  function onSubmit(values: z.infer<typeof teamRegistrationSchema>) {
-    console.log(values);
-    toast({
-      title: 'Registration Submitted!',
-      description: `Team ${values.teamName} has been successfully registered.`,
-    });
-    form.reset();
+  async function onSubmit(values: z.infer<typeof teamRegistrationSchema>) {
+    setIsSubmitting(true);
+    try {
+      await registerTeam(values);
+      toast({
+        title: 'Registration Submitted!',
+        description: `Team ${values.teamName} has been successfully registered.`,
+      });
+      form.reset();
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Registration Failed',
+        description: 'There was an error registering your team. Please try again.',
+      });
+    } finally {
+        setIsSubmitting(false);
+    }
   }
 
   return (
@@ -143,7 +158,8 @@ export default function TeamRegistrationPage() {
                 </Button>
               </div>
 
-              <Button type="submit" size="lg" className="w-full">
+              <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Register Team
               </Button>
             </form>

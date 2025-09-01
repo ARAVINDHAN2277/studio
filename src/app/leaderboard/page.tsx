@@ -1,21 +1,26 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Trophy } from "lucide-react";
 import type { TeamStanding } from "@/lib/types";
-
-const mockLeaderboard: TeamStanding[] = [
-  { rank: 1, teamName: 'Vipers FC', played: 3, wins: 3, losses: 0, draws: 0, points: 9 },
-  { rank: 2, teamName: 'Eagles United', played: 3, wins: 2, losses: 1, draws: 0, points: 6 },
-  { rank: 3, teamName: 'Titans', played: 3, wins: 2, losses: 1, draws: 0, points: 6 },
-  { rank: 4, teamName: 'Ravens', played: 3, wins: 1, losses: 1, draws: 1, points: 4 },
-  { rank: 5, teamName: 'Sharks', played: 3, wins: 1, losses: 1, draws: 1, points: 4 },
-  { rank: 6, teamName: 'Panthers', played: 3, wins: 1, losses: 2, draws: 0, points: 3 },
-  { rank: 7, teamName: 'Wolves', played: 3, wins: 0, losses: 2, draws: 1, points: 1 },
-  { rank: 8, teamName: 'Stallions', played: 3, wins: 0, losses: 2, draws: 1, points: 1 },
-];
+import { getLeaderboard } from '@/lib/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function LeaderboardPage() {
+  const [leaderboard, setLeaderboard] = useState<TeamStanding[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = getLeaderboard((data) => {
+      setLeaderboard(data);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   return (
     <div className="space-y-8">
       <div>
@@ -43,36 +48,42 @@ export default function LeaderboardPage() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[80px]">Rank</TableHead>
-                <TableHead>Team</TableHead>
-                <TableHead className="text-center">P</TableHead>
-                <TableHead className="text-center">W</TableHead>
-                <TableHead className="text-center">L</TableHead>
-                <TableHead className="text-center">D</TableHead>
-                <TableHead className="text-right">Points</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {mockLeaderboard.map((team, index) => (
-                <TableRow key={team.rank} className={index < 3 ? 'bg-primary/5' : ''}>
-                  <TableCell className="font-bold text-lg">
-                    <div className="flex items-center">
-                       {team.rank}
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-medium">{team.teamName}</TableCell>
-                  <TableCell className="text-center">{team.played}</TableCell>
-                  <TableCell className="text-center">{team.wins}</TableCell>
-                  <TableCell className="text-center">{team.losses}</TableCell>
-                  <TableCell className="text-center">{team.draws}</TableCell>
-                  <TableCell className="text-right font-bold text-lg text-primary">{team.points}</TableCell>
+          {loading ? (
+             <div className="space-y-2">
+                {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+             </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[80px]">Rank</TableHead>
+                  <TableHead>Team</TableHead>
+                  <TableHead className="text-center">P</TableHead>
+                  <TableHead className="text-center">W</TableHead>
+                  <TableHead className="text-center">L</TableHead>
+                  <TableHead className="text-center">D</TableHead>
+                  <TableHead className="text-right">Points</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {leaderboard.map((team, index) => (
+                  <TableRow key={team.rank} className={index < 3 ? 'bg-primary/5' : ''}>
+                    <TableCell className="font-bold text-lg">
+                      <div className="flex items-center">
+                         {team.rank}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">{team.teamName}</TableCell>
+                    <TableCell className="text-center">{team.played}</TableCell>
+                    <TableCell className="text-center">{team.wins}</TableCell>
+                    <TableCell className="text-center">{team.losses}</TableCell>
+                    <TableCell className="text-center">{team.draws}</TableCell>
+                    <TableCell className="text-right font-bold text-lg text-primary">{team.points}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </div>

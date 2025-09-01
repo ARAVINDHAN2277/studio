@@ -1,19 +1,27 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { CalendarDays, List, MapPin, Clock } from "lucide-react";
 import type { Match } from "@/lib/types";
-
-const mockMatches: Match[] = [
-  { id: '1', teamA: 'Vipers FC', teamB: 'Eagles United', date: '2024-07-15', time: '18:00', venue: 'Main Stadium', status: 'Upcoming' },
-  { id: '2', teamA: 'Titans', teamB: 'Giants', date: '2024-07-15', time: '20:00', venue: 'Main Stadium', status: 'Upcoming' },
-  { id: '3', teamA: 'Ravens', teamB: 'Sharks', date: '2024-07-16', time: '17:00', venue: 'West Field', status: 'Upcoming' },
-  { id: '4', teamA: 'Panthers', teamB: 'Wolves', date: '2024-07-16', time: '19:00', venue: 'West Field', status: 'Finished' },
-  { id: '5', teamA: 'Stallions', teamB: 'Jets', date: '2024-07-17', time: '18:00', venue: 'East Arena', status: 'Live' },
-];
+import { getMatches } from '@/lib/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SchedulePage() {
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const unsubscribe = getMatches((data) => {
+        setMatches(data);
+        setLoading(false);
+    });
+    return () => unsubscribe();
+  }, []);
+
   return (
     <div className="space-y-8">
       <div>
@@ -32,6 +40,11 @@ export default function SchedulePage() {
               <CardDescription>A complete list of all matches in the tournament.</CardDescription>
             </CardHeader>
             <CardContent>
+             {loading ? (
+                <div className="space-y-2">
+                    {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+                </div>
+             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -41,7 +54,7 @@ export default function SchedulePage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mockMatches.map((match) => (
+                  {matches.map((match) => (
                     <TableRow key={match.id}>
                       <TableCell>
                         <div className="font-medium">{match.teamA}</div>
@@ -51,7 +64,7 @@ export default function SchedulePage() {
                       <TableCell>
                         <div className="flex items-center text-sm">
                           <CalendarDays className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span>{new Date(match.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                          <span>{match.date.toDate().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
                         </div>
                         <div className="flex items-center text-sm text-muted-foreground mt-1">
                           <Clock className="mr-2 h-4 w-4" />
@@ -70,6 +83,7 @@ export default function SchedulePage() {
                   ))}
                 </TableBody>
               </Table>
+             )}
             </CardContent>
           </Card>
         </TabsContent>

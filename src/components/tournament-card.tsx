@@ -5,12 +5,17 @@ import { Badge } from '@/components/ui/badge';
 import { Calendar, Shield, Users } from 'lucide-react';
 import type { Tournament } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 
 interface TournamentCardProps {
   tournament: Tournament & { 'data-ai-hint'?: string };
 }
 
 export default function TournamentCard({ tournament }: TournamentCardProps) {
+  const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'MMM d') : 'N/A';
+  const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'd, yyyy') : 'N/A';
+  const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : tournament.date;
+
   return (
     <Card className="flex flex-col overflow-hidden transition-transform transform hover:-translate-y-1 hover:shadow-xl">
       <div className="relative h-48 w-full">
@@ -35,7 +40,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         <CardTitle>{tournament.name}</CardTitle>
         <CardDescription className="flex items-center pt-1">
           <Calendar className="mr-2 h-4 w-4" />
-          {tournament.date}
+          {dateRange}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex-grow">

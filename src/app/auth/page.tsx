@@ -30,8 +30,11 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { UserRole } from '@/lib/types';
 import { auth, signInWithGoogle, createUserWithEmailAndPassword, signInWithEmailAndPassword } from '@/lib/firebase';
+import { addUserProfile } from '@/lib/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { Loader2 } from 'lucide-react';
 
 const GoogleIcon = () => (
     <svg className="h-5 w-5" viewBox="0 0 24 24">
@@ -75,6 +78,11 @@ const registerSchema = z.object({
 export default function AuthPage() {
   const { toast } = useToast();
   const router = useRouter();
+  const [loading, setLoading] = useState<Record<string, boolean>>({
+    login: false,
+    register: false,
+    google: false,
+  });
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -86,35 +94,54 @@ export default function AuthPage() {
     defaultValues: { email: '', password: '', confirmPassword: '', role: 'Spectator' },
   });
 
+  const handleLoading = (key: string, value: boolean) => {
+    setLoading(prev => ({...prev, [key]: value}));
+  }
+
   async function onLoginSubmit(values: z.infer<typeof loginSchema>) {
+    handleLoading('login', true);
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({ title: 'Login Successful', description: "You're now logged in." });
       router.push('/dashboard');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Login Failed', description: error.message });
+    } finally {
+      handleLoading('login', false);
     }
   }
 
   async function onRegisterSubmit(values: z.infer<typeof registerSchema>) {
+    handleLoading('register', true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      console.log('User registered:', userCredential.user);
-      // Here you would typically also save the user's role to your database (e.g., Firestore)
+      await addUserProfile(userCredential.user, values.role);
       toast({ title: 'Registration Successful', description: 'Your account has been created.' });
       router.push('/dashboard');
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Registration Failed', description: error.message });
+    } finally {
+      handleLoading('register', false);
     }
   }
 
   async function handleGoogleSignIn() {
-    const user = await signInWithGoogle();
-    if (user) {
-      toast({ title: 'Login Successful', description: `Welcome, ${user.displayName}!` });
-      router.push('/dashboard');
-    } else {
-      toast({ variant: 'destructive', title: 'Login Failed', description: 'Could not sign in with Google.' });
+    handleLoading('google', true);
+    try {
+        const user = await signInWithGoogle();
+        if (user) {
+          // Note: With Google Sign-In, we might not know the role. 
+          // A good improvement would be to redirect to a role selection page.
+          await addUserProfile(user, 'Spectator');
+          toast({ title: 'Login Successful', description: `Welcome, ${user.displayName}!` });
+          router.push('/dashboard');
+        } else {
+          throw new Error('Google sign-in failed.');
+        }
+    } catch (error: any) {
+         toast({ variant: 'destructive', title: 'Login Failed', description: error.message });
+    } finally {
+        handleLoading('google', false);
     }
   }
 
@@ -160,7 +187,10 @@ export default function AuthPage() {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full">Login</Button>
+                  <Button type="submit" className="w-full" disabled={loading.login}>
+                    {loading.login && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Login
+                  </Button>
                 </form>
               </Form>
               <div className="relative">
@@ -173,8 +203,8 @@ export default function AuthPage() {
                   </span>
                 </div>
               </div>
-              <Button variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-                <GoogleIcon />
+              <Button variant="outline" className="w-full" onClick={handleGoogleSignIn} disabled={loading.google}>
+                {loading.google ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <GoogleIcon />}
                 <span className="ml-2">Sign in with Google</span>
               </Button>
             </CardContent>
@@ -203,7 +233,7 @@ export default function AuthPage() {
                     )}
                   />
                   <FormField
-                    control={registerForm.control}
+                    control={form.control}
                     name="password"
                     render={({ field }) => (
                       <FormItem>
@@ -252,7 +282,10 @@ export default function AuthPage() {
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full">Create Account</Button>
+                  <Button type="submit" className="w-full" disabled={loading.register}>
+                    {loading.register && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Create Account
+                  </Button>
                 </form>
               </Form>
             </CardContent>

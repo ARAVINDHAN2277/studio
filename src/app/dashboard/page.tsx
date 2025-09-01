@@ -1,19 +1,46 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { Tournament } from "@/lib/types";
 import TournamentCard from "@/components/tournament-card";
 import Link from "next/link";
+import { getTournaments } from '@/lib/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const mockTournaments: Tournament[] = [
-  { id: '1', name: 'Summer Soccer Showdown', sport: 'Soccer', date: 'July 15-18, 2024', teams: 16, imageUrl: 'https://picsum.photos/600/400?random=1', "data-ai-hint": "soccer tournament" },
-  { id: '2', name: 'Hoops Fest 3x3', sport: 'Basketball', date: 'August 5-7, 2024', teams: 32, imageUrl: 'https://picsum.photos/600/400?random=2', "data-ai-hint": "basketball tournament" },
-  { id: '3', name: 'Gridiron Glory', sport: 'American Football', date: 'September 1-10, 2024', teams: 8, imageUrl: 'https://picsum.photos/600/400?random=3', "data-ai-hint": "football game" },
-  { id: '4', name: 'Diamond Dreams Classic', sport: 'Baseball', date: 'June 20-25, 2024', teams: 12, imageUrl: 'https://picsum.photos/600/400?random=4', "data-ai-hint": "baseball game" },
-  { id: '5', name: 'Net Masters Invitational', sport: 'Tennis', date: 'July 22-26, 2024', teams: 24, imageUrl: 'https://picsum.photos/600/400?random=5', "data-ai-hint": "tennis match" },
-  { id: '6', name: 'Spike Masters Volleyball', sport: 'Volleyball', date: 'August 12-14, 2024', teams: 16, imageUrl: 'https://picsum.photos/600/400?random=6', "data-ai-hint": "volleyball match" },
-];
+const DashboardSkeleton = () => (
+  <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {[...Array(6)].map((_, i) => (
+      <div key={i} className="flex flex-col space-y-3">
+        <Skeleton className="h-[200px] w-full rounded-xl" />
+        <div className="space-y-2 p-4">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+      </div>
+    ))}
+  </div>
+);
 
 export default function DashboardPage() {
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function fetchTournaments() {
+      try {
+        const fetchedTournaments = await getTournaments();
+        setTournaments(fetchedTournaments);
+      } catch (error) {
+        console.error("Failed to fetch tournaments:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchTournaments();
+  }, []);
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between">
@@ -29,11 +56,26 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {mockTournaments.map((tournament) => (
-          <TournamentCard key={tournament.id} tournament={tournament} />
-        ))}
-      </div>
+      {loading ? (
+        <DashboardSkeleton />
+      ) : tournaments.length > 0 ? (
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {tournaments.map((tournament) => (
+            <TournamentCard key={tournament.id} tournament={tournament} />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
+            <h3 className="text-2xl font-semibold tracking-tight">No tournaments found</h3>
+            <p className="text-sm text-muted-foreground mt-2">Get started by creating a new tournament.</p>
+            <Link href="/create-tournament" className='mt-4'>
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Create Tournament
+                </Button>
+            </Link>
+        </div>
+      )}
     </div>
   );
 }

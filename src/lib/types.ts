@@ -1,8 +1,11 @@
+import { Timestamp } from 'firebase/firestore';
+
 export interface Tournament {
   id: string;
   name: string;
   sport: string;
-  date: string;
+  startDate: Timestamp;
+  endDate: Timestamp;
   teams: number;
   imageUrl: string;
   'data-ai-hint'?: string;
@@ -12,10 +15,12 @@ export interface Match {
   id: string;
   teamA: string;
   teamB: string;
-  date: string;
+  date: Timestamp;
   time: string;
   venue: string;
   status: 'Upcoming' | 'Live' | 'Finished';
+  scoreA?: number;
+  scoreB?: number;
 }
 
 export interface TeamStanding {
@@ -39,3 +44,11 @@ export interface LiveMatch {
 }
 
 export type UserRole = 'Organizer' | 'Team Manager' | 'Player' | 'Referee' | 'Spectator';
+
+export interface UserProfile {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  role: UserRole;
+  photoURL?: string | null;
+}
