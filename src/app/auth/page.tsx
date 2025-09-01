@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -33,8 +34,9 @@ import { auth, signInWithGoogle, createUserWithEmailAndPassword, signInWithEmail
 import { addUserProfile } from '@/lib/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const GoogleIcon = () => (
     <svg className="h-5 w-5" viewBox="0 0 24 24">
@@ -83,6 +85,11 @@ export default function AuthPage() {
     register: false,
     google: false,
   });
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   const loginForm = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -143,6 +150,17 @@ export default function AuthPage() {
     } finally {
         handleLoading('google', false);
     }
+  }
+
+  if (!isClient) {
+    return (
+      <div className="flex justify-center items-center min-h-[calc(100vh-14rem)]">
+        <div className="w-[400px] space-y-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-[450px] w-full" />
+        </div>
+      </div>
+    );
   }
 
   return (
