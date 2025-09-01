@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { PlusCircle, Search } from "lucide-react";
+import { PlusCircle, Search, CalendarPlus } from "lucide-react";
 import { Tournament } from "@/lib/types";
 import TournamentCard from "@/components/tournament-card";
 import Link from "next/link";
@@ -54,12 +54,20 @@ export default function DashboardPage() {
           <p className="text-muted-foreground">Browse, manage, and create your tournaments.</p>
         </div>
         {userProfile?.role === 'Organizer' && (
-           <Link href="/create-tournament">
-            <Button>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create Tournament
-            </Button>
-          </Link>
+           <div className="flex gap-2">
+             <Link href="/schedule-generator">
+                <Button variant="outline">
+                  <CalendarPlus className="mr-2 h-4 w-4" />
+                  Generate Schedule
+                </Button>
+              </Link>
+             <Link href="/create-tournament">
+              <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Create Tournament
+              </Button>
+            </Link>
+           </div>
         )}
       </div>
 
