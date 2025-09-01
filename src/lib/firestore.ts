@@ -1,3 +1,4 @@
+
 import {
   addDoc,
   collection,
@@ -42,6 +43,16 @@ export async function getTournaments(): Promise<Tournament[]> {
     const querySnapshot = await getDocs(collection(db, "tournaments"));
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tournament));
 }
+
+export async function getTournament(id: string): Promise<Tournament | null> {
+    const docRef = doc(db, 'tournaments', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as Tournament;
+    }
+    return null;
+}
+
 
 // Users
 export async function addUserProfile(user: User, role: UserRole) {

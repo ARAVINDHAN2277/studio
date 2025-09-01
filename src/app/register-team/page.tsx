@@ -7,16 +7,16 @@ import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { PlusCircle, Trash2, Loader2, ArrowLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getTournaments, registerTeam } from '@/lib/firestore';
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { getTournament, registerTeam } from '@/lib/firestore';
+import { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tournament } from '@/lib/types';
+import Link from 'next/link';
 
 const playerSchema = z.object({
   name: z.string().min(2, { message: "Player's name must be at least 2 characters." }),
@@ -24,7 +24,7 @@ const playerSchema = z.object({
 });
 
 const teamRegistrationSchema = z.object({
-  tournamentId: z.string().min(1, { message: 'Please select a tournament.' }),
+  tournamentId: z.string().min(1, { message: 'A tournament ID is required.' }),
   teamName: z.string().min(3, { message: 'Team name must be at least 3 characters.' }),
   managerName: z.string().min(2, { message: "Manager's name is required." }),
   managerEmail: z.string().email({ message: 'A valid email is required for the manager.' }),
@@ -41,7 +41,6 @@ const TeamRegistrationSkeleton = () => (
             <CardContent>
                 <div className="space-y-8">
                      <div className="space-y-4">
-                        <Skeleton className="h-10 w-full" />
                         <Skeleton className="h-10 w-full" />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Skeleton className="h-10 w-full" />
@@ -60,52 +59,83 @@ const TeamRegistrationSkeleton = () => (
     </div>
 );
 
-
-export default function TeamRegistrationPage() {
+function TeamRegistrationFormComponent() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { userProfile, loading: authLoading } = useAuth();
-  const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [loadingTournaments, setLoadingTournaments] = useState(true);
+  const [tournament, setTournament] = useState<Tournament | null>(null);
+  const [loadingTournament, setLoadingTournament] = useState(true);
+
+  const tournamentId = searchParams.get('tournamentId');
 
   useEffect(() => {
-    if (!authLoading && (!userProfile || userProfile.role !== 'Team Manager')) {
-      router.push('/auth');
+    if (!authLoading) {
+      if (!userProfile || userProfile.role !== 'Team Manager') {
+        toast({
+            variant: 'destructive',
+            title: 'Unauthorized',
+            description: 'You must be logged in as a Team Manager to register a team.',
+        });
+        router.push('/auth');
+      }
     }
-  }, [userProfile, authLoading, router]);
+  }, [userProfile, authLoading, router, toast]);
 
   useEffect(() => {
-    async function fetchTournaments() {
+    if (!tournamentId) {
+        toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: 'No tournament selected. Please go back to the dashboard and choose a tournament.',
+        });
+        setLoadingTournament(false);
+        return;
+    }
+
+    async function fetchTournament() {
         try {
-            const fetchedTournaments = await getTournaments();
-            const openTournaments = fetchedTournaments.filter(t => t.registeredTeams < t.teams);
-            setTournaments(openTournaments);
-        } catch (error) {
-            console.error("Failed to fetch tournaments:", error);
+            const fetchedTournament = await getTournament(tournamentId!);
+            if (!fetchedTournament) {
+                throw new Error('Tournament not found.');
+            }
+            if (fetchedTournament.registeredTeams >= fetchedTournament.teams) {
+                throw new Error('This tournament is already full.');
+            }
+            setTournament(fetchedTournament);
+        } catch (error: any) {
+            console.error("Failed to fetch tournament:", error);
             toast({
                 variant: 'destructive',
-                title: 'Error',
-                description: 'Could not load available tournaments.',
+                title: 'Error Loading Tournament',
+                description: error.message || 'Could not load the selected tournament.',
             });
+            router.push('/dashboard');
         } finally {
-            setLoadingTournaments(false);
+            setLoadingTournament(false);
         }
     }
-    fetchTournaments();
-  }, [toast]);
+    fetchTournament();
+  }, [tournamentId, toast, router]);
 
 
   const form = useForm<z.infer<typeof teamRegistrationSchema>>({
     resolver: zodResolver(teamRegistrationSchema),
     defaultValues: {
-      tournamentId: '',
+      tournamentId: tournamentId || '',
       teamName: '',
       managerName: '',
       managerEmail: '',
       players: [{ name: '', number: 0 }],
     },
   });
+
+  useEffect(() => {
+    if (tournamentId) {
+        form.setValue('tournamentId', tournamentId);
+    }
+  }, [tournamentId, form]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -118,7 +148,7 @@ export default function TeamRegistrationPage() {
       await registerTeam(values);
       toast({
         title: 'Registration Submitted!',
-        description: `Team ${values.teamName} has been successfully registered.`,
+        description: `Team ${values.teamName} has been successfully registered for ${tournament?.name}.`,
       });
       router.push('/dashboard');
     } catch (error: any) {
@@ -131,51 +161,45 @@ export default function TeamRegistrationPage() {
     }
   }
 
-  if (authLoading || !userProfile || userProfile.role !== 'Team Manager') {
+  if (authLoading || loadingTournament) {
     return <TeamRegistrationSkeleton />;
+  }
+  
+  if (!tournament) {
+      return (
+          <div className="container mx-auto max-w-4xl py-12">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Error</CardTitle>
+                    <CardDescription>Could not load tournament details.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p>The tournament you are trying to register for could not be found or is full. Please return to the dashboard.</p>
+                </CardContent>
+                <CardFooter>
+                     <Link href="/dashboard">
+                        <Button variant="outline">
+                            <ArrowLeft className="mr-2 h-4 w-4" />
+                            Back to Dashboard
+                        </Button>
+                    </Link>
+                </CardFooter>
+            </Card>
+          </div>
+      )
   }
 
   return (
     <div className="container mx-auto max-w-4xl py-12">
       <Card>
         <CardHeader>
-          <CardTitle>Team Registration</CardTitle>
-          <CardDescription>Fill out the form to register your team for a tournament.</CardDescription>
+          <CardTitle>Team Registration for "{tournament.name}"</CardTitle>
+          <CardDescription>Fill out the form to register your team. You are registering for the <span className="font-semibold">{tournament.sport}</span> tournament.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <div className="space-y-4">
-                 <FormField
-                    control={form.control}
-                    name="tournamentId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Select Tournament</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loadingTournaments}>
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select a tournament to join..." />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {loadingTournaments ? (
-                                <SelectItem value="loading" disabled>Loading tournaments...</SelectItem>
-                            ) : tournaments.length > 0 ? (
-                                tournaments.map((tournament) => (
-                                <SelectItem key={tournament.id} value={tournament.id}>
-                                    {tournament.name} ({tournament.sport})
-                                </SelectItem>
-                                ))
-                            ) : (
-                                <SelectItem value="none" disabled>No open tournaments available</SelectItem>
-                            )}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
                 <FormField
                   control={form.control}
                   name="teamName"
@@ -270,4 +294,12 @@ export default function TeamRegistrationPage() {
       </Card>
     </div>
   );
+}
+
+export default function TeamRegistrationPage() {
+    return (
+        <Suspense fallback={<TeamRegistrationSkeleton />}>
+            <TeamRegistrationFormComponent />
+        </Suspense>
+    )
 }

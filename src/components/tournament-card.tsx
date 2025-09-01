@@ -75,7 +75,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
            isFull ? (
              <Button className="w-full" disabled>Registration Closed</Button>
            ) : (
-            <Link href="/register-team" className="w-full">
+            <Link href={`/register-team?tournamentId=${tournament.id}`} className="w-full">
               <Button className="w-full">
                 Register Your Team
               </Button>
