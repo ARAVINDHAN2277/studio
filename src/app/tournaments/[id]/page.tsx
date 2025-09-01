@@ -59,14 +59,21 @@ export default function TournamentDetailPage() {
             return;
         }
 
-        async function fetchTournament() {
+        let unsubscribe: (() => void) | undefined;
+
+        async function fetchAndSubscribe() {
             try {
                 const fetchedTournament = await getTournament(tournamentId);
                 if (!fetchedTournament) {
                     router.push('/dashboard');
-                } else {
-                    setTournament(fetchedTournament);
+                    return;
                 }
+                setTournament(fetchedTournament);
+                
+                unsubscribe = getApprovedTeams(tournamentId, (teams) => {
+                    setApprovedTeams(teams);
+                });
+
             } catch (error) {
                 console.error("Failed to fetch tournament:", error);
                 router.push('/dashboard');
@@ -75,13 +82,13 @@ export default function TournamentDetailPage() {
             }
         }
 
-        fetchTournament();
+        fetchAndSubscribe();
 
-        const unsubscribe = getApprovedTeams(tournamentId, (teams) => {
-            setApprovedTeams(teams);
-        });
-
-        return () => unsubscribe();
+        return () => {
+            if (unsubscribe) {
+                unsubscribe();
+            }
+        };
     }, [id, router]);
 
     if (loading) {
@@ -196,4 +203,3 @@ export default function TournamentDetailPage() {
         </div>
     );
 }
-
