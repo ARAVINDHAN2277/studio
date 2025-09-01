@@ -1,21 +1,24 @@
+
 'use client';
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { GridIcon, Menu, User } from 'lucide-react';
+import { GridIcon, Menu, User, LogOut } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/use-auth';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 const navLinks = [
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/schedule', label: 'Schedule' },
-  { href: '/leaderboard', label: 'Leaderboard' },
-  { href: '/live-scores', label: 'Live Scores' },
-  { href: '/register-team', label: 'Register Team' },
-  { href: '/create-tournament', label: 'Create Tournament' },
-  { href: '/player-profile', label: 'Profile' },
+  { href: '/dashboard', label: 'Dashboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
+  { href: '/schedule', label: 'Schedule', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
+  { href: '/leaderboard', label: 'Leaderboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
+  { href: '/live-scores', label: 'Live Scores', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
+  { href: '/register-team', label: 'Register Team', roles: ['Team Manager'] },
+  { href: '/create-tournament', label: 'Create Tournament', roles: ['Organizer'] },
+  { href: '/player-profile', label: 'Profile', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
 ];
 
 const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
@@ -36,24 +39,46 @@ const NavLink = ({ href, children }: { href: string; children: React.ReactNode }
 };
 
 const UserProfileButton = () => {
-    return (
-        <nav className="flex items-center">
-            <Link href="/auth">
+    const { user, userProfile, signOutUser } = useAuth();
+    
+    if (!user) {
+        return (
+             <Link href="/auth">
                 <Button variant="ghost" className="relative">
                 <User className="h-5 w-5" />
                 <span className="sr-only">Login</span>
                 </Button>
             </Link>
-        </nav>
+        )
+    }
+
+    return (
+        <div className="flex items-center gap-4">
+            <Link href="/player-profile">
+                <Avatar className="h-9 w-9">
+                    <AvatarImage src={userProfile?.photoURL || ''} alt={userProfile?.displayName || 'User'} />
+                    <AvatarFallback>{userProfile?.displayName?.charAt(0) || <User />}</AvatarFallback>
+                </Avatar>
+            </Link>
+            <Button variant="ghost" size="icon" onClick={signOutUser}>
+                <LogOut className="h-5 w-5" />
+                <span className="sr-only">Sign Out</span>
+            </Button>
+        </div>
     )
 }
 
 export default function ClientHeader() {
   const [isClient, setIsClient] = useState(false)
+  const { userProfile } = useAuth();
 
   useEffect(() => {
     setIsClient(true)
   }, [])
+
+  const availableNavLinks = navLinks.filter(link => 
+    !link.roles || (userProfile && link.roles.includes(userProfile.role))
+  );
   
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -66,7 +91,7 @@ export default function ClientHeader() {
                 <span className="font-bold">TourneyGrid</span>
               </Link>
               <nav className="flex items-center space-x-6 text-sm font-medium">
-                {navLinks.map((link) => (
+                {availableNavLinks.map((link) => (
                   <NavLink key={link.href} href={link.href}>
                     {link.label}
                   </NavLink>
@@ -90,7 +115,7 @@ export default function ClientHeader() {
                     </Link>
                     <div className="my-4 h-[calc(100vh-8rem)] pb-10 pl-6">
                       <div className="flex flex-col space-y-3">
-                        {navLinks.map((link) => (
+                        {availableNavLinks.map((link) => (
                           <NavLink key={link.href} href={link.href}>
                             {link.label}
                           </NavLink>

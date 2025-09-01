@@ -11,9 +11,11 @@ import {
   Timestamp,
   onSnapshot,
   Unsubscribe,
+  getDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Tournament, UserProfile, TeamStanding, Match } from './types';
+import type { Tournament, UserProfile, TeamStanding, Match, UserRole } from './types';
+import { User } from 'firebase/auth';
 
 // Tournaments
 export async function addTournament(tournamentData: Omit<Tournament, 'id' | 'imageUrl' | 'data-ai-hint'> & { startDate: Date, endDate: Date }) {
@@ -40,17 +42,33 @@ export async function getTournaments(): Promise<Tournament[]> {
 }
 
 // Users
-export async function addUserProfile(user: { uid: string, email: string | null }, role: UserRole) {
+export async function addUserProfile(user: User, role: UserRole) {
     try {
         await setDoc(doc(db, "users", user.uid), {
             uid: user.uid,
             email: user.email,
+            displayName: user.displayName,
+            photoURL: user.photoURL,
             role: role
         });
     } catch (e) {
         console.error("Error adding user profile: ", e);
     }
 }
+
+export async function getUserProfile(uid: string): Promise<UserProfile | null> {
+    try {
+        const userDoc = await getDoc(doc(db, "users", uid));
+        if (userDoc.exists()) {
+            return userDoc.data() as UserProfile;
+        }
+        return null;
+    } catch (e) {
+        console.error("Error getting user profile: ", e);
+        return null;
+    }
+}
+
 
 // Teams
 export async function registerTeam(teamData: any) {
