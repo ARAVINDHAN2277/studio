@@ -49,17 +49,9 @@ const UserProfileButton = () => {
 }
 
 export default function Header() {
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-      setIsClient(true);
-  }, []);
-
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
-        {isClient ? (
-          <>
             <div className="mr-4 hidden md:flex">
               <Link href="/" className="mr-6 flex items-center space-x-2">
                 <GridIcon className="h-6 w-6 text-primary" />
@@ -107,10 +99,6 @@ export default function Header() {
               
               <UserProfileButton />
             </div>
-          </>
-        ) : (
-          <div className="w-full h-full"></div>
-        )}
       </div>
     </header>
   );
