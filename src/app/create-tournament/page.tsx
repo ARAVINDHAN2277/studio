@@ -73,7 +73,7 @@ export default function CreateTournamentPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { userProfile, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading } = useAuth();
 
   useEffect(() => {
     if (!authLoading && userProfile?.role !== 'Organizer') {
@@ -91,14 +91,21 @@ export default function CreateTournamentPage() {
   });
 
   async function onSubmit(values: z.infer<typeof tournamentSchema>) {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Authentication Error',
+            description: 'You must be logged in to create a tournament.',
+        });
+        return;
+    }
     setIsSubmitting(true);
     try {
-      await addTournament(values);
+      await addTournament({ ...values, organizerId: user.uid });
       toast({
         title: 'Tournament Created!',
         description: `The tournament "${values.name}" has been successfully created.`,
       });
-      form.reset();
       router.push('/dashboard');
     } catch (error) {
       console.error('Failed to create tournament:', error);
@@ -111,7 +118,7 @@ export default function CreateTournamentPage() {
     }
   }
 
-  if (authLoading || userProfile?.role !== 'Organizer') {
+  if (authLoading || !userProfile || userProfile.role !== 'Organizer') {
     return <CreateTournamentSkeleton />;
   }
 

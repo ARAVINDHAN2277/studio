@@ -14,10 +14,12 @@ interface TournamentCardProps {
 }
 
 export default function TournamentCard({ tournament }: TournamentCardProps) {
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
   const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'MMM d') : 'N/A';
   const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'd, yyyy') : 'N/A';
   const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : 'Date not set';
+
+  const canManage = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
 
   return (
     <Card className="flex flex-col overflow-hidden transition-transform transform hover:-translate-y-1 hover:shadow-xl">
@@ -53,7 +55,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         </div>
       </CardContent>
       <CardFooter>
-        {userProfile?.role === 'Organizer' ? (
+        {canManage ? (
            <Button className="w-full">
             <Shield className="mr-2 h-4 w-4" /> Manage
           </Button>

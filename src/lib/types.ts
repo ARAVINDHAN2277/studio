@@ -2,6 +2,7 @@ import { Timestamp } from 'firebase/firestore';
 
 export interface Tournament {
   id: string;
+  organizerId: string;
   name: string;
   sport: string;
   startDate: Timestamp;
