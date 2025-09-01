@@ -103,7 +103,23 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 // Teams
 export async function registerTeam(teamData: Omit<Team, 'id'>) {
     try {
-        await addDoc(collection(db, "teams"), teamData);
+        await runTransaction(db, async (transaction) => {
+            const tournamentRef = doc(db, 'tournaments', teamData.tournamentId);
+            const tournamentDoc = await transaction.get(tournamentRef);
+
+            if (!tournamentDoc.exists()) {
+                throw "Tournament does not exist!";
+            }
+
+            const tournament = tournamentDoc.data() as Tournament;
+            if ((tournament.registeredTeams || 0) >= tournament.teams) {
+                throw "This tournament is already full.";
+            }
+
+            const newTeamRef = doc(collection(db, "teams"));
+            transaction.set(newTeamRef, teamData);
+        });
+
         console.log("Team registration submitted for tournament: ", teamData.tournamentId);
         return true;
 
@@ -116,7 +132,7 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
     }
 }
 
-export function getRegisteredTeamForUser(tournamentId: string, userId: string, callback: (team: Team | null) => void): Unsubscribe {
+export function getRegisteredTeamForUser(tournamentId: string, userId: string, callback?: (team: Team | null) => void): Unsubscribe {
     const q = query(
         collection(db, 'teams'),
         where('tournamentId', '==', tournamentId),
@@ -124,11 +140,13 @@ export function getRegisteredTeamForUser(tournamentId: string, userId: string, c
         limit(1)
     );
     return onSnapshot(q, (querySnapshot) => {
-        if (!querySnapshot.empty) {
-            const teamDoc = querySnapshot.docs[0];
-            callback({ id: teamDoc.id, ...teamDoc.data() } as Team);
-        } else {
-            callback(null);
+        if (callback) {
+            if (!querySnapshot.empty) {
+                const teamDoc = querySnapshot.docs[0];
+                callback({ id: teamDoc.id, ...teamDoc.data() } as Team);
+            } else {
+                callback(null);
+            }
         }
     });
 }
