@@ -79,7 +79,6 @@ export default function LeaderboardPage() {
                   <TableCell className="font-bold text-lg">
                     <div className="flex items-center">
                        {team.rank}
-                       <TrophyIcon rank={team.rank} />
                     </div>
                   </TableCell>
                   <TableCell className="font-medium">{team.teamName}</TableCell>
