@@ -78,7 +78,7 @@ class RoundRobinScheduler {
     this.numTeams = teamNames.length;
     this.includeReverseFixtures = includeReverseFixtures;
     this.teamNames = new Map();
-    this.venues = venues;
+    this.venues = venues; // This is now an array of venue names
     this.teamLocations = teamLocations;
     this.startDate = startDate;
     this.daysPerRound = daysPerRound;
@@ -92,8 +92,9 @@ class RoundRobinScheduler {
     return this.teamNames.has(teamNumber) ? this.teamNames.get(teamNumber) : `Team ${teamNumber}`;
   }
   
-  getVenue(teamNumber) {
-    return this.venues.has(teamNumber) ? this.venues.get(teamNumber) : `${this.getTeamName(teamNumber)} Home Ground`;
+  // Cycle through available venues
+  getVenue(matchIndex) {
+    return this.venues[matchIndex % this.venues.length];
   }
   
   getTeamLocation(teamNumber) {
@@ -202,7 +203,7 @@ class RoundRobinScheduler {
       match1.getRound(),
       this.getTeamName(match2.getHomeTeam()),
       this.getTeamName(match1.getAwayTeam()),
-      this.getVenue(match2.getHomeTeam()),
+      match1.getVenue(), // Keep original venue
       match1.getMatchDate(),
       this.calculateTravelDistance(match2.getHomeTeam(), match1.getAwayTeam())
     );
@@ -213,7 +214,7 @@ class RoundRobinScheduler {
       match2.getRound(),
       this.getTeamName(match1.getHomeTeam()),
       this.getTeamName(match2.getAwayTeam()),
-      this.getVenue(match1.getHomeTeam()),
+      match2.getVenue(), // Keep original venue
       match2.getMatchDate(),
       this.calculateTravelDistance(match1.getHomeTeam(), match2.getAwayTeam())
     );
@@ -237,6 +238,7 @@ class RoundRobinScheduler {
     const totalTeams = teams.length;
 
     const numRounds = totalTeams - 1;
+    let matchIndex = 0;
     for (let round = 0; round < numRounds; round++) {
       const roundDate = this.getDateForRound(round + 1);
       for (let i = 0; i < totalTeams / 2; i++) {
@@ -252,7 +254,7 @@ class RoundRobinScheduler {
               round + 1, 
               this.getTeamName(team1), 
               this.getTeamName(team2), 
-              this.getVenue(team1), 
+              this.getVenue(matchIndex), 
               roundDate, 
               distance
             ));
@@ -264,11 +266,12 @@ class RoundRobinScheduler {
               round + 1, 
               this.getTeamName(team2), 
               this.getTeamName(team1), 
-              this.getVenue(team2), 
+              this.getVenue(matchIndex), 
               roundDate, 
               distance
             ));
           }
+          matchIndex++;
         }
       }
 
@@ -291,10 +294,11 @@ class RoundRobinScheduler {
           match.getRound() + numRounds,
           match.getAwayTeamName(),
           match.getHomeTeamName(),
-          this.getVenue(match.getAwayTeam()),
+          this.getVenue(matchIndex),
           reverseFixtureDate,
           distance
         ));
+        matchIndex++;
       }
     }
     
@@ -335,7 +339,7 @@ class RoundRobinScheduler {
         const roundDate = roundMatches[0].getMatchDate();
         scheduleText += `\nRound ${round} (${formatter.format(roundDate)}):\n`;
         for (const match of roundMatches) {
-          scheduleText += `  ${match.getHomeTeamName()} vs ${match.getAwayTeamName()} at ${match.getVenue()} (Travel: ${match.getTravelDistance().toFixed(2)} km)\n`;
+          scheduleText += `  ${match.getHomeTeamName()} vs ${match.getAwayTeamName()} at ${match.getVenue()}\n`;
         }
       }
     }
@@ -354,7 +358,7 @@ class RoundRobinScheduler {
       }
     }
     scheduleText += `End date: ${formatter.format(endDate)}\n`;
-    scheduleText += `Total travel distance: ${this.calculateTotalDistance(schedule).toFixed(2)} km\n`;
+    scheduleText += `Total travel distance for away teams: ${this.calculateTotalDistance(schedule).toFixed(2)} km\n`;
 
     return scheduleText;
   }
@@ -362,25 +366,19 @@ class RoundRobinScheduler {
 }
 
 // Example usage
-export function runScheduler(teamNames, startDate) {
-  // Hardcoded venues and locations for now. In a real app, this would come from user input or a database.
-  const venues = new Map();
-  teamNames.forEach((_, i) => {
-    venues.set(i + 1, `Venue ${i + 1}`);
-  });
-
-  // Example locations (major Indian cities)
+export function runScheduler(teamNames, startDate, venues) {
+  // Hardcoded locations for now. In a real app, this might come from a database.
   const locations = [
-      new Location(12.9716, 77.5946, "Venue 1"), // Bangalore
-      new Location(13.0827, 80.2707, "Venue 2"), // Chennai
-      new Location(17.3850, 78.4867, "Venue 3"), // Hyderabad
-      new Location(28.7041, 77.1025, "Venue 4"), // Delhi
-      new Location(19.0760, 72.8777, "Venue 5"), // Mumbai
-      new Location(22.5726, 88.3639, "Venue 6"), // Kolkata
-      new Location(18.5204, 73.8567, "Venue 7"), // Pune
-      new Location(26.9124, 75.7873, "Venue 8"), // Jaipur
-      new Location(30.7333, 76.7794, "Venue 9"), // Chandigarh
-      new Location(25.3176, 82.9739, "Venue 10") // Varanasi
+      new Location(12.9716, 77.5946, "Bangalore"), // Bangalore
+      new Location(13.0827, 80.2707, "Chennai"), // Chennai
+      new Location(17.3850, 78.4867, "Hyderabad"), // Hyderabad
+      new Location(28.7041, 77.1025, "Delhi"), // Delhi
+      new Location(19.0760, 72.8777, "Mumbai"), // Mumbai
+      new Location(22.5726, 88.3639, "Kolkata"), // Kolkata
+      new Location(18.5204, 73.8567, "Pune"), // Pune
+      new Location(26.9124, 75.7873, "Jaipur"), // Jaipur
+      new Location(30.7333, 76.7794, "Chandigarh"), // Chandigarh
+      new Location(25.3176, 82.9739, "Varanasi") // Varanasi
   ];
   
   const teamLocations = new Map();

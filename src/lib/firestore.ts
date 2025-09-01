@@ -49,13 +49,29 @@ export function getTournaments(callback: (data: Tournament[]) => void): Unsubscr
     });
 }
 
-export async function getTournament(id: string): Promise<Tournament | null> {
+export function getTournament(id: string, callback: (data: Tournament | null) => void): Unsubscribe {
     const docRef = doc(db, 'tournaments', id);
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-        return { id: docSnap.id, ...docSnap.data() } as Tournament;
+    return onSnapshot(docRef, (docSnap) => {
+        if (docSnap.exists()) {
+            callback({ id: docSnap.id, ...docSnap.data() } as Tournament);
+        } else {
+            callback(null);
+        }
+    });
+}
+
+export async function updateTournamentSchedule(tournamentId: string, schedule: string, status: 'pending' | 'approved') {
+    const tournamentRef = doc(db, 'tournaments', tournamentId);
+    try {
+        await updateDoc(tournamentRef, {
+            schedule: schedule,
+            scheduleStatus: status,
+        });
+        console.log(`Schedule for tournament ${tournamentId} has been updated.`);
+    } catch (e) {
+        console.error('Error updating tournament schedule: ', e);
+        throw new Error('Could not update schedule');
     }
-    return null;
 }
 
 
@@ -109,11 +125,6 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
 
             if (!tournamentDoc.exists()) {
                 throw "Tournament does not exist!";
-            }
-
-            const tournament = tournamentDoc.data() as Tournament;
-            if ((tournament.registeredTeams || 0) >= tournament.teams) {
-                throw "This tournament is already full.";
             }
 
             const newTeamRef = doc(collection(db, "teams"));

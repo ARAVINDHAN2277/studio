@@ -12,6 +12,8 @@ export interface Tournament {
   registeredTeams: number; // This is the current number of registered teams
   imageUrl: string;
   'data-ai-hint'?: string;
+  schedule?: string;
+  scheduleStatus?: 'pending' | 'approved';
 }
 
 export type RegistrationStatus = 'pending' | 'approved' | 'rejected';

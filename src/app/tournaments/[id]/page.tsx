@@ -2,12 +2,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getTournament, getApprovedTeams } from '@/lib/firestore';
+import { getTournament, getApprovedTeams, updateTournamentSchedule } from '@/lib/firestore';
 import { Tournament, Team } from '@/lib/types';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar, Users, Shield, Trophy } from 'lucide-react';
+import { Calendar, Users, Shield, Trophy, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
@@ -22,6 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from '@/components/ui/textarea';
+import { useToast } from '@/hooks/use-toast';
+import { runScheduler } from '@/lib/scheduler';
+
 
 const TournamentDetailSkeleton = () => (
     <Card>
@@ -47,10 +51,14 @@ const TournamentDetailSkeleton = () => (
 export default function TournamentDetailPage() {
     const { id } = useParams();
     const router = useRouter();
+    const { toast } = useToast();
     const { user, userProfile } = useAuth();
     const [tournament, setTournament] = useState<Tournament | null>(null);
     const [approvedTeams, setApprovedTeams] = useState<Team[]>([]);
     const [loading, setLoading] = useState(true);
+    const [venues, setVenues] = useState('');
+    const [isGenerating, setIsGenerating] = useState(false);
+    const [isApproving, setIsApproving] = useState(false);
 
     useEffect(() => {
         const tournamentId = typeof id === 'string' ? id : '';
@@ -59,18 +67,21 @@ export default function TournamentDetailPage() {
             return;
         }
 
-        let unsubscribe: (() => void) | undefined;
+        let unsubTournament: (() => void) | undefined;
+        let unsubTeams: (() => void) | undefined;
 
         async function fetchAndSubscribe() {
             try {
-                const fetchedTournament = await getTournament(tournamentId);
-                if (!fetchedTournament) {
-                    router.push('/dashboard');
-                    return;
-                }
-                setTournament(fetchedTournament);
+                unsubTournament = getTournament(tournamentId, (fetchedTournament) => {
+                     if (!fetchedTournament) {
+                        toast({ variant: "destructive", title: "Tournament not found."});
+                        router.push('/dashboard');
+                        return;
+                    }
+                    setTournament(fetchedTournament);
+                });
                 
-                unsubscribe = getApprovedTeams(tournamentId, (teams) => {
+                unsubTeams = getApprovedTeams(tournamentId, (teams) => {
                     setApprovedTeams(teams);
                 });
 
@@ -85,11 +96,50 @@ export default function TournamentDetailPage() {
         fetchAndSubscribe();
 
         return () => {
-            if (unsubscribe) {
-                unsubscribe();
-            }
+            if (unsubTournament) unsubTournament();
+            if (unsubTeams) unsubTeams();
         };
-    }, [id, router]);
+    }, [id, router, toast]);
+
+    const handleGenerateSchedule = async () => {
+        if (!tournament || approvedTeams.length === 0) return;
+        
+        const venueList = venues.split('\n').map(v => v.trim()).filter(v => v);
+        if (venueList.length === 0) {
+            toast({ variant: 'destructive', title: 'Please provide at least one venue.' });
+            return;
+        }
+
+        setIsGenerating(true);
+        try {
+            const teamNames = approvedTeams.map(t => t.teamName);
+            const scheduleText = runScheduler(teamNames, tournament.startDate.toDate(), venueList);
+            
+            await updateTournamentSchedule(tournament.id, scheduleText, 'pending');
+            
+            toast({ title: 'Schedule Generated', description: 'Review the schedule and approve it.' });
+
+        } catch (error) {
+            console.error("Error generating schedule", error);
+            toast({ variant: 'destructive', title: 'Failed to generate schedule.' });
+        } finally {
+            setIsGenerating(false);
+        }
+    }
+
+    const handleApproveSchedule = async () => {
+        if (!tournament) return;
+        setIsApproving(true);
+        try {
+            await updateTournamentSchedule(tournament.id, tournament.schedule!, 'approved');
+             toast({ title: 'Schedule Approved!', description: 'The schedule is now visible to all users.' });
+        } catch (error) {
+            console.error("Error approving schedule", error);
+            toast({ variant: 'destructive', title: 'Failed to approve schedule.' });
+        } finally {
+            setIsApproving(false);
+        }
+    }
 
     if (loading) {
         return <TournamentDetailSkeleton />;
@@ -103,9 +153,14 @@ export default function TournamentDetailPage() {
     const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'PPP') : 'N/A';
     const isOrganizer = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
     const registrationPercentage = tournament.teams > 0 ? ((tournament.registeredTeams || 0) / tournament.teams) * 100 : 0;
+    const areAllTeamsRegistered = (tournament.registeredTeams || 0) === tournament.teams;
+    
+    const canShowScheduleGenerator = isOrganizer && areAllTeamsRegistered && !tournament.schedule;
+    const canShowPendingSchedule = isOrganizer && tournament.schedule && tournament.scheduleStatus === 'pending';
+    const canShowApprovedSchedule = tournament.schedule && tournament.scheduleStatus === 'approved';
 
     return (
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-5xl mx-auto space-y-8">
             <Card className="overflow-hidden">
                  <div className="relative h-64 w-full">
                     <Image
@@ -197,9 +252,69 @@ export default function TournamentDetailPage() {
                              </div>
                          )}
                     </div>
-
                 </CardContent>
             </Card>
+
+            {canShowScheduleGenerator && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Generate Schedule</CardTitle>
+                        <CardDescription>All teams are registered. You can now generate the tournament schedule.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <div>
+                            <label htmlFor="venues" className="block text-sm font-medium text-foreground mb-2">Available Venues</label>
+                            <Textarea
+                                id="venues"
+                                placeholder="Enter each venue on a new line..."
+                                className="min-h-[100px]"
+                                value={venues}
+                                onChange={(e) => setVenues(e.target.value)}
+                            />
+                        </div>
+                         <Button onClick={handleGenerateSchedule} disabled={isGenerating}>
+                            {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Generate Schedule
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
+
+            {canShowPendingSchedule && (
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Generated Schedule (Pending Approval)</CardTitle>
+                        <CardDescription>Review the generated schedule. Once approved, it will be visible to everyone.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <Card className="bg-muted/50 max-h-[500px] overflow-y-auto">
+                            <CardContent className="p-6">
+                                <pre className="whitespace-pre-wrap text-sm font-mono">{tournament.schedule}</pre>
+                            </CardContent>
+                        </Card>
+                        <Button onClick={handleApproveSchedule} disabled={isApproving}>
+                             {isApproving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Approve Schedule
+                        </Button>
+                    </CardContent>
+                </Card>
+            )}
+            
+            {canShowApprovedSchedule && (
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Official Tournament Schedule</CardTitle>
+                        <CardDescription>The official schedule for all matches.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                         <Card className="bg-muted/50 max-h-[500px] overflow-y-auto">
+                            <CardContent className="p-6">
+                                <pre className="whitespace-pre-wrap text-sm font-mono">{tournament.schedule}</pre>
+                            </CardContent>
+                        </Card>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 }
