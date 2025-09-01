@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { GridIcon, Menu, User } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { useEffect, useState } from 'react';
 
 const navLinks = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -33,6 +34,27 @@ const NavLink = ({ href, children }: { href: string; children: React.ReactNode }
     </Link>
   );
 };
+
+const UserProfileButton = () => {
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    if (!isClient) {
+        return null;
+    }
+
+    return (
+        <Link href="/auth">
+            <Button variant="ghost" className="relative">
+            <User className="h-5 w-5" />
+            <span className="sr-only">Login</span>
+            </Button>
+        </Link>
+    )
+}
 
 export default function Header() {
   return (
@@ -84,12 +106,7 @@ export default function Header() {
           </div>
           
           <nav className="flex items-center">
-            <Link href="/auth">
-              <Button variant="ghost" className="relative">
-                <User className="h-5 w-5" />
-                <span className="sr-only">Login</span>
-              </Button>
-            </Link>
+             <UserProfileButton />
           </nav>
         </div>
       </div>
