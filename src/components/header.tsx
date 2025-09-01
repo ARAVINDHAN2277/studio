@@ -13,6 +13,7 @@ const navLinks = [
   { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/live-scores', label: 'Live Scores' },
   { href: '/register-team', label: 'Register Team' },
+  { href: '/create-tournament', label: 'Create Tournament' },
 ];
 
 const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {

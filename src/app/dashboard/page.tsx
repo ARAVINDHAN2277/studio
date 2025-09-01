@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { PlusCircle } from "lucide-react";
 import { Tournament } from "@/lib/types";
 import TournamentCard from "@/components/tournament-card";
+import Link from "next/link";
 
 const mockTournaments: Tournament[] = [
   { id: '1', name: 'Summer Soccer Showdown', sport: 'Soccer', date: 'July 15-18, 2024', teams: 16, imageUrl: 'https://picsum.photos/600/400?random=1', "data-ai-hint": "soccer tournament" },
@@ -20,10 +21,12 @@ export default function DashboardPage() {
           <h1 className="text-3xl font-bold tracking-tight">Tournament Dashboard</h1>
           <p className="text-muted-foreground">View, manage, and create your tournaments.</p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" />
-          Create Tournament
-        </Button>
+        <Link href="/create-tournament">
+          <Button>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Create Tournament
+          </Button>
+        </Link>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
