@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,6 +12,7 @@ import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { registerTeam } from '@/lib/firestore';
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 
 const playerSchema = z.object({
   name: z.string().min(2, { message: "Player's name must be at least 2 characters." }),
@@ -26,6 +28,7 @@ const teamRegistrationSchema = z.object({
 
 export default function TeamRegistrationPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   
   const form = useForm<z.infer<typeof teamRegistrationSchema>>({
@@ -51,6 +54,7 @@ export default function TeamRegistrationPage() {
         title: 'Registration Submitted!',
         description: `Team ${values.teamName} has been successfully registered.`,
       });
+      router.push('/dashboard');
       form.reset();
     } catch (error) {
       toast({

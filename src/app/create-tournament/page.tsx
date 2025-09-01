@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -94,8 +95,8 @@ export default function CreateTournamentPage() {
         title: 'Tournament Created!',
         description: `The tournament "${values.name}" has been successfully created.`,
       });
-      form.reset();
       router.push('/dashboard');
+      form.reset();
     } catch (error) {
       console.error('Failed to create tournament:', error);
       toast({
