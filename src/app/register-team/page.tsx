@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { PlusCircle, Trash2, Loader2, ArrowLeft, CheckCircle } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2, ArrowLeft, CheckCircle, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getTournament, registerTeam, getRegisteredTeamForUser } from '@/lib/firestore';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tournament, Team } from '@/lib/types';
+import { Tournament, Team, RegistrationStatus } from '@/lib/types';
 import Link from 'next/link';
 
 const playerSchema = z.object({
@@ -30,6 +30,7 @@ const teamRegistrationSchema = z.object({
   managerName: z.string().min(2, { message: "Manager's name is required." }),
   managerEmail: z.string().email({ message: 'A valid email is required for the manager.' }),
   players: z.array(playerSchema).min(1, { message: 'At least one player is required.' }),
+  status: z.custom<RegistrationStatus>()
 });
 
 const TeamRegistrationSkeleton = () => (
@@ -139,6 +140,7 @@ function TeamRegistrationFormComponent() {
       managerName: userProfile?.displayName || '',
       managerEmail: userProfile?.email || '',
       players: [{ name: '', number: 0 }],
+      status: 'pending',
     },
   });
 
@@ -158,7 +160,7 @@ function TeamRegistrationFormComponent() {
       await registerTeam(values);
       toast({
         title: 'Registration Submitted!',
-        description: `Team ${values.teamName} has been successfully registered for ${tournament?.name}.`,
+        description: `Your request to register team ${values.teamName} for ${tournament?.name} has been sent for approval.`,
       });
       router.push('/dashboard');
     } catch (error: any) {
@@ -200,17 +202,37 @@ function TeamRegistrationFormComponent() {
   }
 
   if (registeredTeam) {
+    const statusMessages = {
+        pending: {
+            icon: <Clock className="h-16 w-16 text-yellow-500 mx-auto" />,
+            title: "Registration Pending Approval",
+            description: `Your application for team "${registeredTeam.teamName}" is awaiting organizer approval.`,
+        },
+        approved: {
+            icon: <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />,
+            title: "Registration Approved!",
+            description: `Your team, "${registeredTeam.teamName}", is confirmed for the tournament.`,
+        },
+        rejected: {
+            icon: <CheckCircle className="h-16 w-16 text-red-500 mx-auto" />,
+            title: "Registration Rejected",
+            description: `Unfortunately, your application for team "${registeredTeam.teamName}" was not approved.`,
+        }
+    };
+    const currentStatus = registeredTeam.status || 'pending';
+    const {icon, title, description} = statusMessages[currentStatus];
+
     return (
         <div className="container mx-auto max-w-4xl py-12">
             <Card>
                 <CardHeader>
-                    <CardTitle>Registration Complete for "{tournament.name}"</CardTitle>
-                    <CardDescription>You have already registered a team for this tournament.</CardDescription>
+                    <CardTitle>Registration Status for "{tournament.name}"</CardTitle>
+                    <CardDescription>Here is the current status of your registration.</CardDescription>
                 </CardHeader>
                 <CardContent className="text-center space-y-4 py-12">
-                    <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />
-                    <p className="text-xl font-semibold">Your team, "{registeredTeam.teamName}", is registered.</p>
-                    <p className="text-muted-foreground">You can view tournament details on the dashboard.</p>
+                    {icon}
+                    <p className="text-xl font-semibold">{title}</p>
+                    <p className="text-muted-foreground">{description}</p>
                 </CardContent>
                 <CardFooter>
                      <Link href="/dashboard">
@@ -322,7 +344,7 @@ function TeamRegistrationFormComponent() {
 
               <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
                 {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Register Team
+                Submit for Approval
               </Button>
             </form>
           </Form>

@@ -1,3 +1,4 @@
+
 import { Timestamp } from 'firebase/firestore';
 
 export interface Tournament {
@@ -13,6 +14,8 @@ export interface Tournament {
   'data-ai-hint'?: string;
 }
 
+export type RegistrationStatus = 'pending' | 'approved' | 'rejected';
+
 export interface Team {
     id: string;
     tournamentId: string;
@@ -21,6 +24,7 @@ export interface Team {
     managerName: string;
     managerEmail: string;
     players: { name: string; number: number }[];
+    status: RegistrationStatus;
 }
 
 export interface Match {

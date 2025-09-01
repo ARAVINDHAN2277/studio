@@ -15,9 +15,10 @@ import {
   getDoc,
   runTransaction,
   increment,
+  updateDoc,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Tournament, UserProfile, TeamStanding, Match, UserRole, Team } from './types';
+import type { Tournament, UserProfile, TeamStanding, Match, UserRole, Team, RegistrationStatus } from './types';
 import { User } from 'firebase/auth';
 
 // Tournaments
@@ -90,32 +91,8 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 // Teams
 export async function registerTeam(teamData: Omit<Team, 'id'>) {
     try {
-        const tournamentRef = doc(db, "tournaments", teamData.tournamentId);
-
-        await runTransaction(db, async (transaction) => {
-            const tournamentDoc = await transaction.get(tournamentRef);
-
-            if (!tournamentDoc.exists()) {
-                throw "Tournament does not exist!";
-            }
-
-            const tournament = tournamentDoc.data() as Tournament;
-
-            if ((tournament.registeredTeams || 0) >= tournament.teams) {
-                throw "This tournament is already full.";
-            }
-
-            // Add the new team
-            const newTeamRef = doc(collection(db, "teams"));
-            transaction.set(newTeamRef, teamData);
-
-            // Increment the registered teams count using the atomic increment operator
-            transaction.update(tournamentRef, {
-                registeredTeams: increment(1)
-            });
-        });
-
-        console.log("Team registered successfully for tournament: ", teamData.tournamentId);
+        await addDoc(collection(db, "teams"), teamData);
+        console.log("Team registration submitted for tournament: ", teamData.tournamentId);
         return true;
 
     } catch (e) {
@@ -127,25 +104,68 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
     }
 }
 
-export async function getRegisteredTeamForUser(tournamentId: string, userId: string): Promise<Team | null> {
-    try {
-        const q = query(
-            collection(db, 'teams'),
-            where('tournamentId', '==', tournamentId),
-            where('managerId', '==', userId),
-            limit(1)
-        );
-        const querySnapshot = await getDocs(q);
+export function getRegisteredTeamForUser(tournamentId: string, userId: string, callback: (team: Team | null) => void): Unsubscribe {
+    const q = query(
+        collection(db, 'teams'),
+        where('tournamentId', '==', tournamentId),
+        where('managerId', '==', userId),
+        limit(1)
+    );
+    return onSnapshot(q, (querySnapshot) => {
         if (!querySnapshot.empty) {
             const teamDoc = querySnapshot.docs[0];
-            return { id: teamDoc.id, ...teamDoc.data() } as Team;
+            callback({ id: teamDoc.id, ...teamDoc.data() } as Team);
+        } else {
+            callback(null);
         }
-        return null;
-    } catch (error) {
-        console.error("Error fetching registered team for user:", error);
-        return null;
+    });
+}
+
+
+export function getPendingRegistrations(tournamentId: string, callback: (teams: Team[]) => void): Unsubscribe {
+    const q = query(
+        collection(db, 'teams'),
+        where('tournamentId', '==', tournamentId),
+        where('status', '==', 'pending')
+    );
+
+    return onSnapshot(q, (querySnapshot) => {
+        const teams = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Team));
+        callback(teams);
+    });
+}
+
+export async function updateTeamRegistrationStatus(teamId: string, tournamentId: string, newStatus: 'approved' | 'rejected'): Promise<void> {
+    const teamRef = doc(db, "teams", teamId);
+    const tournamentRef = doc(db, "tournaments", tournamentId);
+
+    if (newStatus === 'approved') {
+        try {
+            await runTransaction(db, async (transaction) => {
+                const tournamentDoc = await transaction.get(tournamentRef);
+                if (!tournamentDoc.exists()) {
+                    throw "Tournament does not exist!";
+                }
+
+                const tournament = tournamentDoc.data() as Tournament;
+                if ((tournament.registeredTeams || 0) >= tournament.teams) {
+                    throw "This tournament is already full.";
+                }
+
+                transaction.update(teamRef, { status: 'approved' });
+                transaction.update(tournamentRef, { registeredTeams: increment(1) });
+            });
+            console.log(`Team ${teamId} approved.`);
+        } catch (e) {
+            console.error("Error approving team: ", e);
+            throw new Error(typeof e === 'string' ? e : "Could not approve team.");
+        }
+    } else { // newStatus is 'rejected'
+        await updateDoc(teamRef, { status: 'rejected' });
+        console.log(`Team ${teamId} rejected.`);
     }
 }
+
 
 
 // Leaderboard

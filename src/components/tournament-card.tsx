@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Shield, Users, CheckCircle, Eye } from 'lucide-react';
+import { Calendar, Shield, Users, CheckCircle, Eye, Clock } from 'lucide-react';
 import type { Tournament, Team } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -38,13 +38,11 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   useEffect(() => {
     if (canRegister && user) {
         setIsCheckingRegistration(true);
-        getRegisteredTeamForUser(tournament.id, user.uid)
-            .then(team => {
-                setRegisteredTeam(team);
-            })
-            .finally(() => {
-                setIsCheckingRegistration(false);
-            });
+        const unsubscribe = getRegisteredTeamForUser(tournament.id, user.uid, (team) => {
+             setRegisteredTeam(team);
+             setIsCheckingRegistration(false);
+        });
+        return () => unsubscribe();
     } else {
         setIsCheckingRegistration(false);
     }
@@ -54,8 +52,8 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   const renderButton = () => {
     if (canManage) {
         return (
-            <Link href={`/tournaments/${tournament.id}`} className="w-full">
-                <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage</Button>
+            <Link href={`/tournaments/${tournament.id}/registrations`} className="w-full">
+                <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage Registrations</Button>
             </Link>
         );
     }
@@ -65,7 +63,13 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
             return <Button className="w-full" disabled>Checking Status...</Button>
         }
         if (registeredTeam) {
-             return <Button className="w-full" disabled variant="secondary"><CheckCircle className="mr-2 h-4 w-4" /> Registration Submitted</Button>
+             if (registeredTeam.status === 'approved') {
+                 return <Button className="w-full" disabled variant="secondary"><CheckCircle className="mr-2 h-4 w-4" /> Approved</Button>
+             }
+             if (registeredTeam.status === 'rejected') {
+                 return <Button className="w-full" disabled variant="destructive"><CheckCircle className="mr-2 h-4 w-4" /> Rejected</Button>
+             }
+             return <Button className="w-full" disabled variant="outline"><Clock className="mr-2 h-4 w-4" /> Pending Approval</Button>
         }
         if (isFull) {
             return <Button className="w-full" disabled>Registration Closed</Button>;
@@ -116,7 +120,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
             <div className="flex justify-between items-center text-sm text-muted-foreground">
                 <div className='flex items-center'>
                     <Users className="mr-2 h-4 w-4" />
-                    <span>Teams Registered</span>
+                    <span>Teams Approved</span>
                 </div>
                  <span>{registeredTeams} / {totalTeams}</span>
             </div>

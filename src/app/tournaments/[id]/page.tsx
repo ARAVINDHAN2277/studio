@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
+import Link from 'next/link';
 
 const TournamentDetailSkeleton = () => (
     <Card>
@@ -102,10 +103,12 @@ export default function TournamentDetailPage() {
                             </CardDescription>
                         </div>
                          {isOrganizer && (
-                            <Button className="mt-4 md:mt-0">
-                                <Shield className="mr-2 h-4 w-4" />
-                                Manage Tournament
-                            </Button>
+                            <Link href={`/tournaments/${tournament.id}/registrations`}>
+                                <Button className="mt-4 md:mt-0">
+                                    <Shield className="mr-2 h-4 w-4" />
+                                    Manage Registrations
+                                </Button>
+                            </Link>
                         )}
                     </div>
                 </CardHeader>
@@ -137,7 +140,7 @@ export default function TournamentDetailPage() {
                         <h3 className="text-xl font-semibold">Registration Status</h3>
                         <div className="space-y-2">
                              <div className="flex justify-between items-center text-md text-muted-foreground">
-                                <span>Teams Registered</span>
+                                <span>Teams Approved</span>
                                 <span>{tournament.registeredTeams || 0} / {tournament.teams}</span>
                             </div>
                             <Progress value={registrationPercentage} aria-label={`${registrationPercentage}% of teams registered`} />
@@ -148,7 +151,7 @@ export default function TournamentDetailPage() {
                     <div className="space-y-4">
                          <h3 className="text-xl font-semibold">Registered Teams</h3>
                          <div className="border rounded-lg p-8 text-center text-muted-foreground">
-                            <p>List of registered teams will appear here.</p>
+                            <p>List of registered teams will appear here once approved.</p>
                          </div>
                     </div>
 
