@@ -5,13 +5,12 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, createUserWithEmailAndPas
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  "projectId": "tourneygrid",
-  "appId": "1:307428099494:web:e32800da99815b0654bb67",
-  "storageBucket": "tourneygrid.firebasestorage.app",
-  "apiKey": "AIzaSyCMu4UM1-EywJK9aqBKyZsbrrP4pAed7LM",
-  "authDomain": "tourneygrid.firebaseapp.com",
-  "measurementId": "",
-  "messagingSenderId": "307428099494"
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
 };
 
 // Initialize Firebase
