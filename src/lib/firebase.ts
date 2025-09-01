@@ -11,6 +11,7 @@ const firebaseConfig = {
   apiKey: "AIzaSyCMu4UM1-EywJK9aqBKyZsbrrP4pAed7LM",
   authDomain: "tourneygrid.firebaseapp.com",
   messagingSenderId: "307428099494",
+  measurementId: ""
 };
 
 // Initialize Firebase
