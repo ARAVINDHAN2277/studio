@@ -73,10 +73,10 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent"></div>
         <div className="absolute inset-0 flex items-center justify-center text-center">
              <div className="container mx-auto px-4 animate-fade-in-down">
-              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-white drop-shadow-lg">
+              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-white drop-shadow-lg" style={{ color: '#ececec' }}>
                 TourneyGrid
               </h1>
-              <p className="mt-4 max-w-2xl mx-auto text-lg md:text-xl text-primary-foreground drop-shadow-md">
+              <p className="mt-4 max-w-2xl mx-auto text-lg md:text-xl text-primary-foreground drop-shadow-md" style={{ color: '#dfb6b2' }}>
                 Your Ultimate Sports Tournament Management System. Effortlessly create, manage, and join tournaments with real-time updates and seamless team coordination.
               </p>
               <div className="mt-8">
