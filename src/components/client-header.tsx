@@ -4,21 +4,21 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { GridIcon, Menu, User, LogOut } from 'lucide-react';
+import { GridIcon, Menu, User, LogOut, Search } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { Input } from './ui/input';
 
 const navLinks = [
-  { href: '/dashboard', label: 'Dashboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
+  { href: '/dashboard', label: 'Tournaments', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/schedule', label: 'Schedule', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/leaderboard', label: 'Leaderboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/live-scores', label: 'Live Scores', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/register-team', label: 'Register Team', roles: ['Team Manager'] },
   { href: '/create-tournament', label: 'Create Tournament', roles: ['Organizer'] },
-  { href: '/player-profile', label: 'Profile', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
 ];
 
 const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
@@ -127,7 +127,10 @@ export default function ClientHeader() {
               </div>
 
               <div className="w-full flex-1 md:w-auto md:flex-none">
-                {/* Future search bar could go here */}
+                <div className="relative hidden md:block">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="Search..." className="pl-8 sm:w-64" />
+                </div>
               </div>
               
               <UserProfileButton />

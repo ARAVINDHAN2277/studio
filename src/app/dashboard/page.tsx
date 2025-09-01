@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { PlusCircle } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PlusCircle, Search } from "lucide-react";
 import { Tournament } from "@/lib/types";
 import TournamentCard from "@/components/tournament-card";
 import Link from "next/link";
@@ -45,8 +47,8 @@ export default function DashboardPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Tournament Dashboard</h1>
-          <p className="text-muted-foreground">View, manage, and create your tournaments.</p>
+          <h1 className="text-3xl font-bold tracking-tight">Tournaments</h1>
+          <p className="text-muted-foreground">Browse, manage, and create your tournaments.</p>
         </div>
         <Link href="/create-tournament">
           <Button>
@@ -54,6 +56,35 @@ export default function DashboardPage() {
             Create Tournament
           </Button>
         </Link>
+      </div>
+
+       <div className="flex flex-col gap-4 md:flex-row">
+        <div className="relative flex-grow">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Search tournaments..." className="pl-9" />
+        </div>
+        <Select>
+          <SelectTrigger className="w-full md:w-[200px]">
+            <SelectValue placeholder="Filter by status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Statuses</SelectItem>
+            <SelectItem value="upcoming">Upcoming</SelectItem>
+            <SelectItem value="ongoing">Ongoing</SelectItem>
+            <SelectItem value="finished">Finished</SelectItem>
+          </SelectContent>
+        </Select>
+         <Select>
+          <SelectTrigger className="w-full md:w-[200px]">
+            <SelectValue placeholder="Filter by sport" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Sports</SelectItem>
+            <SelectItem value="soccer">Soccer</SelectItem>
+            <SelectItem value="basketball">Basketball</SelectItem>
+            <SelectItem value="tennis">Tennis</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {loading ? (
