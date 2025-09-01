@@ -13,13 +13,13 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Input } from './ui/input';
 
 const navLinks = [
-  { href: '/dashboard', label: 'Tournaments', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
-  { href: '/schedule', label: 'Schedule', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
-  { href: '/leaderboard', label: 'Leaderboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
-  { href: '/live-scores', label: 'Live Scores', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
+  { href: '/dashboard', label: 'Tournaments' },
+  { href: '/schedule', label: 'Schedule' },
+  { href: '/leaderboard', label: 'Leaderboard' },
+  { href: '/live-scores', label: 'Live Scores' },
 ];
 
-const teamManagerLink = { href: '/register-team', label: 'Register Team', roles: ['Team Manager'] };
+const teamManagerLink = { href: '/register-team', label: 'Register Team' };
 
 
 const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
@@ -85,9 +85,6 @@ export default function ClientHeader() {
     setIsClient(true)
   }, [])
 
-  const availableNavLinks = navLinks.filter(link => 
-    !userProfile || link.roles.includes(userProfile.role)
-  );
   
   const showRegisterTeamLink = !user || (userProfile && userProfile.role === 'Team Manager');
 
@@ -111,7 +108,7 @@ export default function ClientHeader() {
                 <span className="font-bold">TourneyGrid</span>
               </Link>
               <nav className="flex items-center space-x-6 text-sm font-medium">
-                {user && availableNavLinks.map((link) => (
+                {navLinks.map((link) => (
                   <NavLink key={link.href} href={link.href}>
                     {link.label}
                   </NavLink>
@@ -140,7 +137,7 @@ export default function ClientHeader() {
                     </Link>
                     <div className="my-4 h-[calc(100vh-8rem)] pb-10 pl-6">
                       <div className="flex flex-col space-y-3">
-                        {user && availableNavLinks.map((link) => (
+                        {navLinks.map((link) => (
                           <NavLink key={link.href} href={link.href}>
                             {link.label}
                           </NavLink>
