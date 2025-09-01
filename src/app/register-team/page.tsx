@@ -10,11 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { registerTeam } from '@/lib/firestore';
+import { getTournaments, registerTeam } from '@/lib/firestore';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tournament } from '@/lib/types';
 
 const playerSchema = z.object({
   name: z.string().min(2, { message: "Player's name must be at least 2 characters." }),
@@ -22,6 +24,7 @@ const playerSchema = z.object({
 });
 
 const teamRegistrationSchema = z.object({
+  tournamentId: z.string().min(1, { message: 'Please select a tournament.' }),
   teamName: z.string().min(3, { message: 'Team name must be at least 3 characters.' }),
   managerName: z.string().min(2, { message: "Manager's name is required." }),
   managerEmail: z.string().email({ message: 'A valid email is required for the manager.' }),
@@ -38,6 +41,7 @@ const TeamRegistrationSkeleton = () => (
             <CardContent>
                 <div className="space-y-8">
                      <div className="space-y-4">
+                        <Skeleton className="h-10 w-full" />
                         <Skeleton className="h-10 w-full" />
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Skeleton className="h-10 w-full" />
@@ -62,6 +66,8 @@ export default function TeamRegistrationPage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { userProfile, loading: authLoading } = useAuth();
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [loadingTournaments, setLoadingTournaments] = useState(true);
 
   useEffect(() => {
     if (!authLoading && (!userProfile || userProfile.role !== 'Team Manager')) {
@@ -69,9 +75,31 @@ export default function TeamRegistrationPage() {
     }
   }, [userProfile, authLoading, router]);
 
+  useEffect(() => {
+    async function fetchTournaments() {
+        try {
+            const fetchedTournaments = await getTournaments();
+            const openTournaments = fetchedTournaments.filter(t => t.registeredTeams < t.teams);
+            setTournaments(openTournaments);
+        } catch (error) {
+            console.error("Failed to fetch tournaments:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'Could not load available tournaments.',
+            });
+        } finally {
+            setLoadingTournaments(false);
+        }
+    }
+    fetchTournaments();
+  }, [toast]);
+
+
   const form = useForm<z.infer<typeof teamRegistrationSchema>>({
     resolver: zodResolver(teamRegistrationSchema),
     defaultValues: {
+      tournamentId: '',
       teamName: '',
       managerName: '',
       managerEmail: '',
@@ -92,13 +120,12 @@ export default function TeamRegistrationPage() {
         title: 'Registration Submitted!',
         description: `Team ${values.teamName} has been successfully registered.`,
       });
-      form.reset();
       router.push('/dashboard');
-    } catch (error) {
+    } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Registration Failed',
-        description: 'There was an error registering your team. Please try again.',
+        description: error.message || 'There was an error registering your team. Please try again.',
       });
       setIsSubmitting(false);
     }
@@ -119,6 +146,36 @@ export default function TeamRegistrationPage() {
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
               <div className="space-y-4">
+                 <FormField
+                    control={form.control}
+                    name="tournamentId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Select Tournament</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loadingTournaments}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a tournament to join..." />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {loadingTournaments ? (
+                                <SelectItem value="loading" disabled>Loading tournaments...</SelectItem>
+                            ) : tournaments.length > 0 ? (
+                                tournaments.map((tournament) => (
+                                <SelectItem key={tournament.id} value={tournament.id}>
+                                    {tournament.name} ({tournament.sport})
+                                </SelectItem>
+                                ))
+                            ) : (
+                                <SelectItem value="none" disabled>No open tournaments available</SelectItem>
+                            )}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 <FormField
                   control={form.control}
                   name="teamName"

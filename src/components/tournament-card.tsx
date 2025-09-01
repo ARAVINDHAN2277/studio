@@ -8,6 +8,7 @@ import type { Tournament } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useAuth } from '@/hooks/use-auth';
+import { Progress } from '@/components/ui/progress';
 
 interface TournamentCardProps {
   tournament: Tournament & { 'data-ai-hint'?: string };
@@ -20,6 +21,10 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : 'Date not set';
 
   const canManage = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
+  const canRegister = userProfile?.role === 'Team Manager';
+  const isFull = tournament.registeredTeams >= tournament.teams;
+
+  const registrationPercentage = (tournament.registeredTeams / tournament.teams) * 100;
 
   return (
     <Card className="flex flex-col overflow-hidden transition-transform transform hover:-translate-y-1 hover:shadow-xl">
@@ -48,16 +53,26 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
           {dateRange}
         </CardDescription>
       </CardHeader>
-      <CardContent className="flex-grow">
-        <div className="flex items-center text-sm text-muted-foreground">
-          <Users className="mr-2 h-4 w-4" />
-          <span>{tournament.teams} teams registered</span>
+      <CardContent className="flex-grow space-y-4">
+        <div className="space-y-2">
+            <div className="flex justify-between items-center text-sm text-muted-foreground">
+                <div className='flex items-center'>
+                    <Users className="mr-2 h-4 w-4" />
+                    <span>Teams Registered</span>
+                </div>
+                 <span>{tournament.registeredTeams} / {tournament.teams}</span>
+            </div>
+            <Progress value={registrationPercentage} aria-label={`${registrationPercentage}% of teams registered`} />
         </div>
       </CardContent>
       <CardFooter>
         {canManage ? (
            <Button className="w-full">
             <Shield className="mr-2 h-4 w-4" /> Manage
+          </Button>
+        ) : canRegister ? (
+          <Button className="w-full" disabled={isFull}>
+            {isFull ? 'Registration Closed' : 'Register Your Team'}
           </Button>
         ) : (
           <Button className="w-full" variant="secondary">

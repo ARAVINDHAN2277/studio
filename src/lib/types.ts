@@ -7,9 +7,19 @@ export interface Tournament {
   sport: string;
   startDate: Timestamp;
   endDate: Timestamp;
-  teams: number;
+  teams: number; // This is the max number of teams
+  registeredTeams: number; // This is the current number of registered teams
   imageUrl: string;
   'data-ai-hint'?: string;
+}
+
+export interface Team {
+    id: string;
+    tournamentId: string;
+    teamName: string;
+    managerName: string;
+    managerEmail: string;
+    players: { name: string; number: number }[];
 }
 
 export interface Match {

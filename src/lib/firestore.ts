@@ -12,18 +12,20 @@ import {
   onSnapshot,
   Unsubscribe,
   getDoc,
+  runTransaction,
 } from 'firebase/firestore';
 import { db } from './firebase';
-import type { Tournament, UserProfile, TeamStanding, Match, UserRole } from './types';
+import type { Tournament, UserProfile, TeamStanding, Match, UserRole, Team } from './types';
 import { User } from 'firebase/auth';
 
 // Tournaments
-export async function addTournament(tournamentData: Omit<Tournament, 'id' | 'imageUrl' | 'data-ai-hint'> & { startDate: Date, endDate: Date }) {
+export async function addTournament(tournamentData: Omit<Tournament, 'id' | 'imageUrl' | 'data-ai-hint' | 'registeredTeams'> & { startDate: Date, endDate: Date }) {
   try {
     const docRef = await addDoc(collection(db, 'tournaments'), {
       ...tournamentData,
       startDate: Timestamp.fromDate(tournamentData.startDate),
       endDate: Timestamp.fromDate(tournamentData.endDate),
+      registeredTeams: 0, // Initialize registered teams to 0
       // Add a placeholder image for now
       imageUrl: `https://picsum.photos/600/400?random=${Math.floor(Math.random() * 100)}`,
       'data-ai-hint': `${tournamentData.sport} tournament`,
@@ -71,16 +73,45 @@ export async function getUserProfile(uid: string): Promise<UserProfile | null> {
 
 
 // Teams
-export async function registerTeam(teamData: any) {
+export async function registerTeam(teamData: Omit<Team, 'id'>) {
     try {
-        const docRef = await addDoc(collection(db, "teams"), teamData);
-        console.log("Team registered with ID: ", docRef.id);
-        return docRef.id;
+        const tournamentRef = doc(db, "tournaments", teamData.tournamentId);
+
+        await runTransaction(db, async (transaction) => {
+            const tournamentDoc = await transaction.get(tournamentRef);
+
+            if (!tournamentDoc.exists()) {
+                throw "Tournament does not exist!";
+            }
+
+            const tournament = tournamentDoc.data() as Tournament;
+
+            if (tournament.registeredTeams >= tournament.teams) {
+                throw "This tournament is already full.";
+            }
+
+            // Add the new team
+            const newTeamRef = doc(collection(db, "teams"));
+            transaction.set(newTeamRef, teamData);
+
+            // Increment the registered teams count
+            transaction.update(tournamentRef, {
+                registeredTeams: tournament.registeredTeams + 1
+            });
+        });
+
+        console.log("Team registered successfully for tournament: ", teamData.tournamentId);
+        return true;
+
     } catch (e) {
         console.error("Error registering team: ", e);
-        throw new Error("Could not register team");
+        if (typeof e === 'string') {
+          throw new Error(e);
+        }
+        throw new Error("Could not register team due to a server error.");
     }
 }
+
 
 // Leaderboard
 export function getLeaderboard(callback: (data: TeamStanding[]) => void): Unsubscribe {

@@ -76,10 +76,10 @@ export default function CreateTournamentPage() {
   const { user, userProfile, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && userProfile?.role !== 'Organizer') {
+    if (!authLoading && (!user || userProfile?.role !== 'Organizer')) {
       router.push('/dashboard');
     }
-  }, [userProfile, authLoading, router]);
+  }, [user, userProfile, authLoading, router]);
 
   const form = useForm<z.infer<typeof tournamentSchema>>({
     resolver: zodResolver(tournamentSchema),
@@ -107,12 +107,12 @@ export default function CreateTournamentPage() {
         description: `The tournament "${values.name}" has been successfully created.`,
       });
       router.push('/dashboard');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to create tournament:', error);
       toast({
         variant: 'destructive',
         title: 'Creation Failed',
-        description: 'There was an error creating the tournament. Please try again.',
+        description: error.message || 'There was an error creating the tournament. Please try again.',
       });
       setIsSubmitting(false);
     }
