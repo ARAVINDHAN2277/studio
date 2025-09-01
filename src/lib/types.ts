@@ -16,6 +16,7 @@ export interface Tournament {
 export interface Team {
     id: string;
     tournamentId: string;
+    managerId: string;
     teamName: string;
     managerName: string;
     managerEmail: string;

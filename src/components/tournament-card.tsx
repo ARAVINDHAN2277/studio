@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Shield, Users } from 'lucide-react';
-import type { Tournament } from '@/lib/types';
+import { Calendar, Shield, Users, CheckCircle } from 'lucide-react';
+import type { Tournament, Team } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { useAuth } from '@/hooks/use-auth';
 import { Progress } from '@/components/ui/progress';
+import { useState, useEffect } from 'react';
+import { getRegisteredTeamForUser } from '@/lib/firestore';
 
 interface TournamentCardProps {
   tournament: Tournament & { 'data-ai-hint'?: string };
@@ -17,6 +19,9 @@ interface TournamentCardProps {
 
 export default function TournamentCard({ tournament }: TournamentCardProps) {
   const { user, userProfile } = useAuth();
+  const [registeredTeam, setRegisteredTeam] = useState<Team | null>(null);
+  const [isCheckingRegistration, setIsCheckingRegistration] = useState(true);
+
   const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'MMM d') : 'N/A';
   const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'd, yyyy') : 'N/A';
   const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : 'Date not set';
@@ -29,6 +34,47 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   const isFull = registeredTeams >= totalTeams;
 
   const registrationPercentage = totalTeams > 0 ? (registeredTeams / totalTeams) * 100 : 0;
+
+  useEffect(() => {
+    if (canRegister && user) {
+        setIsCheckingRegistration(true);
+        getRegisteredTeamForUser(tournament.id, user.uid)
+            .then(team => {
+                setRegisteredTeam(team);
+            })
+            .finally(() => {
+                setIsCheckingRegistration(false);
+            });
+    } else {
+        setIsCheckingRegistration(false);
+    }
+  }, [canRegister, user, tournament.id]);
+
+
+  const renderButton = () => {
+    if (canManage) {
+        return <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage</Button>;
+    }
+
+    if (canRegister) {
+        if (isCheckingRegistration) {
+            return <Button className="w-full" disabled>Checking Status...</Button>
+        }
+        if (registeredTeam) {
+             return <Button className="w-full" disabled variant="secondary"><CheckCircle className="mr-2 h-4 w-4" /> Registration Submitted</Button>
+        }
+        if (isFull) {
+            return <Button className="w-full" disabled>Registration Closed</Button>;
+        }
+        return (
+            <Link href={`/register-team?tournamentId=${tournament.id}`} className="w-full">
+                <Button className="w-full">Register Your Team</Button>
+            </Link>
+        );
+    }
+
+    return <Button className="w-full" variant="secondary">View Details</Button>;
+  }
 
   return (
     <Card className="flex flex-col overflow-hidden transition-transform transform hover:-translate-y-1 hover:shadow-xl">
@@ -70,25 +116,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         </div>
       </CardContent>
       <CardFooter>
-        {canManage ? (
-           <Button className="w-full">
-            <Shield className="mr-2 h-4 w-4" /> Manage
-          </Button>
-        ) : canRegister ? (
-           isFull ? (
-             <Button className="w-full" disabled>Registration Closed</Button>
-           ) : (
-            <Link href={`/register-team?tournamentId=${tournament.id}`} className="w-full">
-              <Button className="w-full">
-                Register Your Team
-              </Button>
-            </Link>
-           )
-        ) : (
-          <Button className="w-full" variant="secondary">
-            View Details
-          </Button>
-        )}
+        {renderButton()}
       </CardFooter>
     </Card>
   );

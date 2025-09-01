@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { PlusCircle, Trash2, Loader2, ArrowLeft } from 'lucide-react';
+import { PlusCircle, Trash2, Loader2, ArrowLeft, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getTournament, registerTeam } from '@/lib/firestore';
+import { getTournament, registerTeam, getRegisteredTeamForUser } from '@/lib/firestore';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tournament } from '@/lib/types';
+import { Tournament, Team } from '@/lib/types';
 import Link from 'next/link';
 
 const playerSchema = z.object({
@@ -25,6 +25,7 @@ const playerSchema = z.object({
 
 const teamRegistrationSchema = z.object({
   tournamentId: z.string().min(1, { message: 'A tournament ID is required.' }),
+  managerId: z.string().min(1, { message: 'A manager ID is required.' }),
   teamName: z.string().min(3, { message: 'Team name must be at least 3 characters.' }),
   managerName: z.string().min(2, { message: "Manager's name is required." }),
   managerEmail: z.string().email({ message: 'A valid email is required for the manager.' }),
@@ -64,15 +65,16 @@ function TeamRegistrationFormComponent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { userProfile, loading: authLoading } = useAuth();
+  const { user, userProfile, loading: authLoading } = useAuth();
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [loadingTournament, setLoadingTournament] = useState(true);
+  const [registeredTeam, setRegisteredTeam] = useState<Team | null>(null);
 
   const tournamentId = searchParams.get('tournamentId');
 
   useEffect(() => {
     if (!authLoading) {
-      if (!userProfile || userProfile.role !== 'Team Manager') {
+      if (!user || !userProfile || userProfile.role !== 'Team Manager') {
         toast({
             variant: 'destructive',
             title: 'Unauthorized',
@@ -81,7 +83,7 @@ function TeamRegistrationFormComponent() {
         router.push('/auth');
       }
     }
-  }, [userProfile, authLoading, router, toast]);
+  }, [user, userProfile, authLoading, router, toast]);
 
   useEffect(() => {
     if (!tournamentId) {
@@ -93,19 +95,27 @@ function TeamRegistrationFormComponent() {
         setLoadingTournament(false);
         return;
     }
+    
+    if (!user) return; // Wait for user to be available
 
-    async function fetchTournament() {
+    async function fetchTournamentData() {
         try {
-            const fetchedTournament = await getTournament(tournamentId!);
+            const [fetchedTournament, alreadyRegisteredTeam] = await Promise.all([
+                getTournament(tournamentId!),
+                getRegisteredTeamForUser(tournamentId, user!.uid),
+            ]);
+
             if (!fetchedTournament) {
                 throw new Error('Tournament not found.');
             }
-            if (fetchedTournament.registeredTeams >= fetchedTournament.teams) {
+            if (fetchedTournament.registeredTeams >= fetchedTournament.teams && !alreadyRegisteredTeam) {
                 throw new Error('This tournament is already full.');
             }
             setTournament(fetchedTournament);
+            setRegisteredTeam(alreadyRegisteredTeam);
+
         } catch (error: any) {
-            console.error("Failed to fetch tournament:", error);
+            console.error("Failed to fetch tournament data:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Loading Tournament',
@@ -116,26 +126,26 @@ function TeamRegistrationFormComponent() {
             setLoadingTournament(false);
         }
     }
-    fetchTournament();
-  }, [tournamentId, toast, router]);
+    fetchTournamentData();
+  }, [tournamentId, user, toast, router]);
 
 
   const form = useForm<z.infer<typeof teamRegistrationSchema>>({
     resolver: zodResolver(teamRegistrationSchema),
     defaultValues: {
       tournamentId: tournamentId || '',
+      managerId: '',
       teamName: '',
-      managerName: '',
-      managerEmail: '',
+      managerName: userProfile?.displayName || '',
+      managerEmail: userProfile?.email || '',
       players: [{ name: '', number: 0 }],
     },
   });
 
   useEffect(() => {
-    if (tournamentId) {
-        form.setValue('tournamentId', tournamentId);
-    }
-  }, [tournamentId, form]);
+    if (tournamentId) form.setValue('tournamentId', tournamentId);
+    if (user) form.setValue('managerId', user.uid);
+  }, [tournamentId, user, form]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -187,6 +197,32 @@ function TeamRegistrationFormComponent() {
             </Card>
           </div>
       )
+  }
+
+  if (registeredTeam) {
+    return (
+        <div className="container mx-auto max-w-4xl py-12">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Registration Complete for "{tournament.name}"</CardTitle>
+                    <CardDescription>You have already registered a team for this tournament.</CardDescription>
+                </CardHeader>
+                <CardContent className="text-center space-y-4 py-12">
+                    <CheckCircle className="h-16 w-16 text-green-500 mx-auto" />
+                    <p className="text-xl font-semibold">Your team, "{registeredTeam.teamName}", is registered.</p>
+                    <p className="text-muted-foreground">You can view tournament details on the dashboard.</p>
+                </CardContent>
+                <CardFooter>
+                     <Link href="/dashboard">
+                        <Button variant="outline">
+                            <ArrowLeft className="mr-2 h-4 w-4" />
+                            Back to Dashboard
+                        </Button>
+                    </Link>
+                </CardFooter>
+            </Card>
+          </div>
+    )
   }
 
   return (

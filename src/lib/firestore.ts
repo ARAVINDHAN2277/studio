@@ -127,6 +127,26 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
     }
 }
 
+export async function getRegisteredTeamForUser(tournamentId: string, userId: string): Promise<Team | null> {
+    try {
+        const q = query(
+            collection(db, 'teams'),
+            where('tournamentId', '==', tournamentId),
+            where('managerId', '==', userId),
+            limit(1)
+        );
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            const teamDoc = querySnapshot.docs[0];
+            return { id: teamDoc.id, ...teamDoc.data() } as Team;
+        }
+        return null;
+    } catch (error) {
+        console.error("Error fetching registered team for user:", error);
+        return null;
+    }
+}
+
 
 // Leaderboard
 export function getLeaderboard(callback: (data: TeamStanding[]) => void): Unsubscribe {
