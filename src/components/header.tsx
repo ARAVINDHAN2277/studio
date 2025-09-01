@@ -36,16 +36,6 @@ const NavLink = ({ href, children }: { href: string; children: React.ReactNode }
 };
 
 const UserProfileButton = () => {
-    const [isClient, setIsClient] = useState(false);
-
-    useEffect(() => {
-        setIsClient(true);
-    }, []);
-
-    if (!isClient) {
-        return null;
-    }
-
     return (
         <nav className="flex items-center">
             <Link href="/auth">
@@ -59,6 +49,13 @@ const UserProfileButton = () => {
 }
 
 export default function Header() {
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+      setIsClient(true);
+  }, []);
+
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
@@ -107,7 +104,7 @@ export default function Header() {
             {/* Future search bar could go here */}
           </div>
           
-          <UserProfileButton />
+          {isClient && <UserProfileButton />}
         </div>
       </div>
     </header>
