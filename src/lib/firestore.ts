@@ -39,9 +39,12 @@ export async function addTournament(tournamentData: Omit<Tournament, 'id' | 'ima
   }
 }
 
-export async function getTournaments(): Promise<Tournament[]> {
-    const querySnapshot = await getDocs(collection(db, "tournaments"));
-    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tournament));
+export function getTournaments(callback: (data: Tournament[]) => void): Unsubscribe {
+    const q = query(collection(db, "tournaments"), orderBy("startDate", "desc"));
+    return onSnapshot(q, (querySnapshot) => {
+        const tournaments = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tournament));
+        callback(tournaments);
+    });
 }
 
 export async function getTournament(id: string): Promise<Tournament | null> {

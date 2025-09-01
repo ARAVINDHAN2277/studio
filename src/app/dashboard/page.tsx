@@ -33,17 +33,12 @@ export default function DashboardPage() {
   const { userProfile } = useAuth();
 
   useEffect(() => {
-    async function fetchTournaments() {
-      try {
-        const fetchedTournaments = await getTournaments();
-        setTournaments(fetchedTournaments);
-      } catch (error) {
-        console.error("Failed to fetch tournaments:", error);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchTournaments();
+    const unsubscribe = getTournaments((fetchedTournaments) => {
+      setTournaments(fetchedTournaments);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   return (
