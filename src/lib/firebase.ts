@@ -1,3 +1,4 @@
+
 'use client';
 
 import { initializeApp, getApp, getApps, FirebaseApp } from 'firebase/app';
@@ -6,7 +7,8 @@ import {
   GoogleAuthProvider, 
   signInWithPopup, 
   createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword 
+  signInWithEmailAndPassword,
+  Auth
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
@@ -22,7 +24,8 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const auth: Auth = getAuth(app);
+auth.tenantId = firebaseConfig.authDomain;
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
