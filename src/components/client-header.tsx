@@ -42,11 +42,18 @@ const UserProfileButton = () => {
     
     if (!user) {
         return (
-             <Link href="/auth">
-                <Button variant="outline">
-                    Sign In / Register
-                </Button>
-            </Link>
+             <div className="flex items-center gap-2">
+                <Link href="/auth?tab=login">
+                    <Button variant="outline">
+                        Sign In
+                    </Button>
+                </Link>
+                 <Link href="/auth?tab=register">
+                    <Button>
+                        Register
+                    </Button>
+                </Link>
+            </div>
         )
     }
 

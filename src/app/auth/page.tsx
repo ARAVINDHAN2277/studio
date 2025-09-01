@@ -33,8 +33,8 @@ import { UserRole } from '@/lib/types';
 import { auth, signInWithGoogle, createUserWithEmailAndPassword, signInWithEmailAndPassword } from '@/lib/firebase';
 import { addUserProfile } from '@/lib/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -77,9 +77,12 @@ const registerSchema = z.object({
   path: ['confirmPassword'],
 });
 
-export default function AuthPage() {
+function AuthPageComponent() {
   const { toast } = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = searchParams.get('tab') || 'login';
+
   const [loading, setLoading] = useState<Record<string, boolean>>({
     login: false,
     register: false,
@@ -165,10 +168,10 @@ export default function AuthPage() {
 
   return (
     <div className="flex justify-center items-center">
-      <Tabs defaultValue="login" className="w-[400px]">
+      <Tabs defaultValue={tab} value={tab} className="w-[400px]">
         <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="login">Login</TabsTrigger>
-          <TabsTrigger value="register">Register</TabsTrigger>
+          <TabsTrigger value="login" onClick={() => router.push('/auth?tab=login')}>Login</TabsTrigger>
+          <TabsTrigger value="register" onClick={() => router.push('/auth?tab=register')}>Register</TabsTrigger>
         </TabsList>
         <TabsContent value="login">
           <Card>
@@ -312,4 +315,12 @@ export default function AuthPage() {
       </Tabs>
     </div>
   );
+}
+
+export default function AuthPage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <AuthPageComponent />
+        </Suspense>
+    )
 }
