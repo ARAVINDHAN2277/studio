@@ -47,12 +47,14 @@ const UserProfileButton = () => {
     }
 
     return (
-        <Link href="/auth">
-            <Button variant="ghost" className="relative">
-            <User className="h-5 w-5" />
-            <span className="sr-only">Login</span>
-            </Button>
-        </Link>
+        <nav className="flex items-center">
+            <Link href="/auth">
+                <Button variant="ghost" className="relative">
+                <User className="h-5 w-5" />
+                <span className="sr-only">Login</span>
+                </Button>
+            </Link>
+        </nav>
     )
 }
 
@@ -105,9 +107,7 @@ export default function Header() {
             {/* Future search bar could go here */}
           </div>
           
-          <nav className="flex items-center">
-             <UserProfileButton />
-          </nav>
+          <UserProfileButton />
         </div>
       </div>
     </header>
