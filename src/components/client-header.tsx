@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Input } from './ui/input';
+import { Badge } from './ui/badge';
 
 const navLinks = [
   { href: '/dashboard', label: 'Tournaments' },
@@ -40,10 +41,9 @@ const NavLink = ({ href, children }: { href: string; children: React.ReactNode }
 };
 
 const UserProfileButton = () => {
-    const { user, signOutUser } = useAuth();
-    const userProfile = { displayName: user?.displayName, photoURL: user?.photoURL };
+    const { user, userProfile, signOutUser } = useAuth();
     
-    if (!user) {
+    if (!user || !userProfile) {
         return (
              <div className="flex items-center gap-2">
                 <Link href="/auth?tab=login">
@@ -62,6 +62,10 @@ const UserProfileButton = () => {
 
     return (
         <div className="flex items-center gap-4">
+             <div className="hidden md:flex flex-col items-end">
+                <p className="font-semibold text-sm">{userProfile.displayName}</p>
+                <p className="text-xs text-muted-foreground">{userProfile.role}</p>
+            </div>
             <Link href="/player-profile">
                 <Avatar className="h-9 w-9">
                     <AvatarImage src={userProfile?.photoURL || ''} alt={userProfile?.displayName || 'User'} />
