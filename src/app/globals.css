@@ -50,16 +50,14 @@ body {
     --primary: 195 6% 80%; /* #ccd0cf */
     --primary-foreground: 203 65% 6%; /* #06141b */
     --secondary: 208 29% 21%; /* #253745 */
-    --secondary-foreground: 195
-     6% 80%; /* #ccd0cf */
+    --secondary-foreground: 195 6% 80%; /* #ccd0cf */
     --muted: 208 19% 35%; /* #4a5c6a */
     --muted-foreground: 194 9% 64%; /* #9ba8ab */
     --accent: 208 29% 21%; /* #253745 */
     --accent-foreground: 195 6% 80%; /* #ccd0cf */
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
-    --border: 208
-     29% 21%; /* #253745 */
+    --border: 208 29% 21%; /* #253745 */
     --input: 208 29% 21%; /* #253745 */
     --ring: 195 6% 80%; /* #ccd0cf */
   }
