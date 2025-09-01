@@ -95,8 +95,8 @@ export default function CreateTournamentPage() {
         title: 'Tournament Created!',
         description: `The tournament "${values.name}" has been successfully created.`,
       });
-      router.push('/dashboard');
       form.reset();
+      router.push('/dashboard');
     } catch (error) {
       console.error('Failed to create tournament:', error);
       toast({
@@ -104,8 +104,7 @@ export default function CreateTournamentPage() {
         title: 'Creation Failed',
         description: 'There was an error creating the tournament. Please try again.',
       });
-    } finally {
-        setIsSubmitting(false);
+      setIsSubmitting(false);
     }
   }
 

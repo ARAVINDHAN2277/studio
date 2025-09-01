@@ -54,16 +54,15 @@ export default function TeamRegistrationPage() {
         title: 'Registration Submitted!',
         description: `Team ${values.teamName} has been successfully registered.`,
       });
-      router.push('/dashboard');
       form.reset();
+      router.push('/dashboard');
     } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Registration Failed',
         description: 'There was an error registering your team. Please try again.',
       });
-    } finally {
-        setIsSubmitting(false);
+      setIsSubmitting(false);
     }
   }
 
