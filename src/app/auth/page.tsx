@@ -30,7 +30,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { UserRole } from '@/lib/types';
-import { auth, signInWithGoogle, createUserWithEmailAndPassword, signInWithEmailAndPassword } from '@/lib/firebase';
+import { auth, signInWithGoogle, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from '@/lib/firebase';
 import { addUserProfile } from '@/lib/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -68,6 +68,7 @@ const loginSchema = z.object({
 });
 
 const registerSchema = z.object({
+  displayName: z.string().min(2, { message: 'Full name must be at least 2 characters.' }),
   email: z.string().email(),
   password: z.string().min(6),
   confirmPassword: z.string().min(6),
@@ -101,7 +102,7 @@ function AuthPageComponent() {
 
   const registerForm = useForm<z.infer<typeof registerSchema>>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { email: '', password: '', confirmPassword: '', role: 'Spectator' },
+    defaultValues: { displayName: '', email: '', password: '', confirmPassword: '', role: 'Spectator' },
   });
 
   const handleLoading = (key: string, value: boolean) => {
@@ -125,7 +126,8 @@ function AuthPageComponent() {
     handleLoading('register', true);
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
-      await addUserProfile(userCredential.user, values.role);
+      await updateProfile(userCredential.user, { displayName: values.displayName });
+      await addUserProfile(userCredential.user, values.role, values.displayName);
       toast({ title: 'Registration Successful', description: 'Your account has been created.' });
       router.push('/dashboard');
     } catch (error: any) {
@@ -140,9 +142,7 @@ function AuthPageComponent() {
     try {
         const user = await signInWithGoogle();
         if (user) {
-          // Note: With Google Sign-In, we might not know the role. 
-          // A good improvement would be to redirect to a role selection page.
-          await addUserProfile(user, 'Spectator');
+          await addUserProfile(user, 'Spectator', user.displayName || 'Google User');
           toast({ title: 'Login Successful', description: `Welcome, ${user.displayName}!` });
           router.push('/dashboard');
         } else {
@@ -160,7 +160,7 @@ function AuthPageComponent() {
       <div className="flex justify-center items-center min-h-[calc(100vh-14rem)]">
         <div className="w-[400px] space-y-4">
             <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-[450px] w-full" />
+            <Skeleton className="h-[520px] w-full" />
         </div>
       </div>
     );
@@ -240,6 +240,19 @@ function AuthPageComponent() {
             <CardContent>
               <Form {...registerForm}>
                 <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+                   <FormField
+                    control={registerForm.control}
+                    name="displayName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Full Name</FormLabel>
+                        <FormControl>
+                          <Input placeholder="John Doe" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                   <FormField
                     control={registerForm.control}
                     name="email"

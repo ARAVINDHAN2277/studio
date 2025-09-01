@@ -8,6 +8,7 @@ import {
   signInWithPopup, 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword,
+  updateProfile,
   Auth
 } from 'firebase/auth';
 import { getFirestore, enableIndexedDbPersistence } from 'firebase/firestore';
@@ -55,4 +56,4 @@ export const signInWithGoogle = async () => {
   }
 };
 
-export { app, auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword };
+export { app, auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile };

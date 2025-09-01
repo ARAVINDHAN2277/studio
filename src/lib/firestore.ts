@@ -60,15 +60,27 @@ export async function getTournament(id: string): Promise<Tournament | null> {
 
 
 // Users
-export async function addUserProfile(user: User, role: UserRole) {
+export async function addUserProfile(user: User, role: UserRole, displayName: string | null) {
     try {
-        await setDoc(doc(db, "users", user.uid), {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-            photoURL: user.photoURL,
-            role: role
-        });
+        const userDocRef = doc(db, "users", user.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (userDoc.exists()) {
+            // If user logs in with Google after creating an email/password account
+            await updateDoc(userDocRef, {
+                displayName: displayName || user.displayName,
+                photoURL: user.photoURL,
+            });
+        } else {
+             await setDoc(userDocRef, {
+                uid: user.uid,
+                email: user.email,
+                displayName: displayName || user.displayName,
+                photoURL: user.photoURL,
+                role: role
+            });
+        }
+       
     } catch (e) {
         console.error("Error adding user profile: ", e);
     }
