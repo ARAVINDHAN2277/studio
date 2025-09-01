@@ -15,7 +15,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { addTournament } from '@/lib/firestore';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const tournamentSchema = z.object({
   name: z.string().min(3, { message: 'Tournament name must be at least 3 characters.' }),
@@ -25,10 +26,56 @@ const tournamentSchema = z.object({
   teams: z.coerce.number().min(2, { message: 'A tournament must have at least 2 teams.' }),
 });
 
+const CreateTournamentSkeleton = () => (
+    <div className="max-w-4xl mx-auto">
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-8">
+                    <div className="space-y-4">
+                        <div className="space-y-2">
+                           <Skeleton className="h-4 w-24" />
+                           <Skeleton className="h-10 w-full" />
+                        </div>
+                         <div className="space-y-2">
+                           <Skeleton className="h-4 w-24" />
+                           <Skeleton className="h-10 w-full" />
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                             <div className="space-y-2">
+                                <Skeleton className="h-4 w-24" />
+                                <Skeleton className="h-10 w-full" />
+                             </div>
+                             <div className="space-y-2">
+                                <Skeleton className="h-4 w-24" />
+                                <Skeleton className="h-10 w-full" />
+                             </div>
+                        </div>
+                         <div className="space-y-2">
+                           <Skeleton className="h-4 w-24" />
+                           <Skeleton className="h-10 w-full" />
+                        </div>
+                    </div>
+                     <Skeleton className="h-11 w-full" />
+                </div>
+            </CardContent>
+        </Card>
+    </div>
+);
+
+
 export default function CreateTournamentPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
   
   const form = useForm<z.infer<typeof tournamentSchema>>({
     resolver: zodResolver(tournamentSchema),
@@ -59,6 +106,10 @@ export default function CreateTournamentPage() {
     } finally {
         setIsSubmitting(false);
     }
+  }
+
+  if (!isClient) {
+    return <CreateTournamentSkeleton />;
   }
 
   return (
