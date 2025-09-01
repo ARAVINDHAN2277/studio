@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { GridIcon, Menu, User, LogOut, Search } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
@@ -17,8 +17,10 @@ const navLinks = [
   { href: '/schedule', label: 'Schedule', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/leaderboard', label: 'Leaderboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/live-scores', label: 'Live Scores', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
-  { href: '/register-team', label: 'Register Team', roles: ['Team Manager'] },
 ];
+
+const teamManagerLink = { href: '/register-team', label: 'Register Team', roles: ['Team Manager'] };
+
 
 const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
   const pathname = usePathname();
@@ -75,16 +77,28 @@ const UserProfileButton = () => {
 
 export default function ClientHeader() {
   const [isClient, setIsClient] = useState(false)
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
+  const router = useRouter();
 
   useEffect(() => {
     setIsClient(true)
   }, [])
 
   const availableNavLinks = navLinks.filter(link => 
-    !link.roles || (userProfile && link.roles.includes(userProfile.role)) || !userProfile
+    userProfile && link.roles.includes(userProfile.role)
   );
   
+  const showRegisterTeamLink = !user || (userProfile && userProfile.role === 'Team Manager');
+
+  const handleRegisterTeamClick = (e: React.MouseEvent) => {
+    if (!user) {
+        e.preventDefault();
+        router.push('/auth?tab=login');
+    } else {
+        router.push('/register-team');
+    }
+  }
+
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
@@ -96,11 +110,16 @@ export default function ClientHeader() {
                 <span className="font-bold">TourneyGrid</span>
               </Link>
               <nav className="flex items-center space-x-6 text-sm font-medium">
-                {availableNavLinks.map((link) => (
+                {user && availableNavLinks.map((link) => (
                   <NavLink key={link.href} href={link.href}>
                     {link.label}
                   </NavLink>
                 ))}
+                 {showRegisterTeamLink && (
+                    <a href="/register-team" onClick={handleRegisterTeamClick} className="transition-colors hover:text-primary text-muted-foreground cursor-pointer">
+                        {teamManagerLink.label}
+                    </a>
+                )}
               </nav>
             </div>
 
@@ -120,11 +139,16 @@ export default function ClientHeader() {
                     </Link>
                     <div className="my-4 h-[calc(100vh-8rem)] pb-10 pl-6">
                       <div className="flex flex-col space-y-3">
-                        {availableNavLinks.map((link) => (
+                        {user && availableNavLinks.map((link) => (
                           <NavLink key={link.href} href={link.href}>
                             {link.label}
                           </NavLink>
                         ))}
+                        {showRegisterTeamLink && (
+                            <a href="/register-team" onClick={handleRegisterTeamClick} className="transition-colors hover:text-primary text-muted-foreground cursor-pointer">
+                                {teamManagerLink.label}
+                            </a>
+                        )}
                       </div>
                     </div>
                   </SheetContent>

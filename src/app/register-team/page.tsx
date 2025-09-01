@@ -11,8 +11,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { PlusCircle, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { registerTeam } from '@/lib/firestore';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/hooks/use-auth';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const playerSchema = z.object({
   name: z.string().min(2, { message: "Player's name must be at least 2 characters." }),
@@ -26,11 +28,47 @@ const teamRegistrationSchema = z.object({
   players: z.array(playerSchema).min(1, { message: 'At least one player is required.' }),
 });
 
+const TeamRegistrationSkeleton = () => (
+    <div className="container mx-auto max-w-4xl py-12">
+        <Card>
+            <CardHeader>
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-4 w-3/4" />
+            </CardHeader>
+            <CardContent>
+                <div className="space-y-8">
+                     <div className="space-y-4">
+                        <Skeleton className="h-10 w-full" />
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <Skeleton className="h-10 w-full" />
+                            <Skeleton className="h-10 w-full" />
+                        </div>
+                    </div>
+                    <div className="space-y-4">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-9 w-32" />
+                    </div>
+                     <Skeleton className="h-11 w-full" />
+                </div>
+            </CardContent>
+        </Card>
+    </div>
+);
+
+
 export default function TeamRegistrationPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
+  const { userProfile, loading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && (!userProfile || userProfile.role !== 'Team Manager')) {
+      router.push('/auth');
+    }
+  }, [userProfile, authLoading, router]);
+
   const form = useForm<z.infer<typeof teamRegistrationSchema>>({
     resolver: zodResolver(teamRegistrationSchema),
     defaultValues: {
@@ -64,6 +102,10 @@ export default function TeamRegistrationPage() {
       });
       setIsSubmitting(false);
     }
+  }
+
+  if (authLoading || !userProfile || userProfile.role !== 'Team Manager') {
+    return <TeamRegistrationSkeleton />;
   }
 
   return (
