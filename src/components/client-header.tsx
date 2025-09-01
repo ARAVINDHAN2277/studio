@@ -18,7 +18,6 @@ const navLinks = [
   { href: '/leaderboard', label: 'Leaderboard', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/live-scores', label: 'Live Scores', roles: ['Organizer', 'Team Manager', 'Player', 'Referee', 'Spectator'] },
   { href: '/register-team', label: 'Register Team', roles: ['Team Manager'] },
-  { href: '/create-tournament', label: 'Create Tournament', roles: ['Organizer'] },
 ];
 
 const NavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
@@ -44,9 +43,8 @@ const UserProfileButton = () => {
     if (!user) {
         return (
              <Link href="/auth">
-                <Button variant="ghost" className="relative">
-                <User className="h-5 w-5" />
-                <span className="sr-only">Login</span>
+                <Button variant="outline">
+                    Sign In / Register
                 </Button>
             </Link>
         )
@@ -77,7 +75,7 @@ export default function ClientHeader() {
   }, [])
 
   const availableNavLinks = navLinks.filter(link => 
-    !link.roles || (userProfile && link.roles.includes(userProfile.role))
+    !link.roles || (userProfile && link.roles.includes(userProfile.role)) || !userProfile
   );
   
   return (
