@@ -135,6 +135,11 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
             if (!tournamentDoc.exists()) {
                 throw "Tournament does not exist!";
             }
+            
+            const tournament = tournamentDoc.data() as Tournament;
+            if ((tournament.registeredTeams || 0) >= tournament.teams) {
+                throw "This tournament is already full.";
+            }
 
             const newTeamRef = doc(collection(db, "teams"));
             transaction.set(newTeamRef, teamData);
@@ -220,13 +225,14 @@ export function getApprovedTeams(tournamentId: string, callback: (teams: Team[])
     const q = query(
         collection(db, 'teams'),
         where('tournamentId', '==', tournamentId),
-        where('status', '==', 'approved'),
-        orderBy('teamName')
+        where('status', '==', 'approved')
     );
 
     return onSnapshot(q, (querySnapshot) => {
         const teams = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Team));
         callback(teams);
+    }, (error) => {
+        console.error("Error in getApprovedTeams listener: ", error);
     });
 }
 

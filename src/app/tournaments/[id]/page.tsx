@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { getTournament, getApprovedTeams, updateTournamentSchedule } from '@/lib/firestore';
 import { Tournament, Team } from '@/lib/types';
 import { useParams, useRouter } from 'next/navigation';
@@ -87,6 +87,10 @@ export default function TournamentDetailPage() {
         };
     }, [id, router, toast]);
 
+    const sortedApprovedTeams = useMemo(() => {
+        return [...approvedTeams].sort((a, b) => a.teamName.localeCompare(b.teamName));
+    }, [approvedTeams]);
+
     const handleGenerateSchedule = async () => {
         if (!tournament || approvedTeams.length === 0) return;
         
@@ -138,7 +142,7 @@ export default function TournamentDetailPage() {
     const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'PPP') : 'N/A';
     const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'PPP') : 'N/A';
     const isOrganizer = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
-    const registrationPercentage = tournament.teams > 0 ? ((approvedTeams.length || 0) / tournament.teams) * 100 : 0;
+    const registrationPercentage = tournament.teams > 0 ? ((tournament.registeredTeams || 0) / tournament.teams) * 100 : 0;
     const areAllTeamsApproved = approvedTeams.length === tournament.teams;
     
     const canShowScheduleGenerator = isOrganizer && areAllTeamsApproved && !tournament.schedule;
@@ -205,7 +209,7 @@ export default function TournamentDetailPage() {
                         <div className="space-y-2">
                              <div className="flex justify-between items-center text-md text-muted-foreground">
                                 <span>Teams Approved</span>
-                                <span>{approvedTeams.length} / {tournament.teams}</span>
+                                <span>{tournament.registeredTeams} / {tournament.teams}</span>
                             </div>
                             <Progress value={registrationPercentage} aria-label={`${registrationPercentage}% of teams registered`} />
                         </div>
@@ -213,7 +217,7 @@ export default function TournamentDetailPage() {
 
                     <div className="space-y-4">
                          <h3 className="text-xl font-semibold">Approved Teams</h3>
-                         {approvedTeams.length > 0 ? (
+                         {sortedApprovedTeams.length > 0 ? (
                              <Card>
                                  <Table>
                                      <TableHeader>
@@ -223,7 +227,7 @@ export default function TournamentDetailPage() {
                                          </TableRow>
                                      </TableHeader>
                                      <TableBody>
-                                         {approvedTeams.map((team) => (
+                                         {sortedApprovedTeams.map((team) => (
                                              <TableRow key={team.id}>
                                                  <TableCell className="font-medium">{team.teamName}</TableCell>
                                                  <TableCell>{team.managerName}</TableCell>
@@ -304,5 +308,3 @@ export default function TournamentDetailPage() {
         </div>
     );
 }
-
-    
