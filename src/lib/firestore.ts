@@ -110,7 +110,7 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
 
             // Increment the registered teams count
             transaction.update(tournamentRef, {
-                registeredTeams: tournament.registeredTeams + 1
+                registeredTeams: (tournament.registeredTeams || 0) + 1
             });
         });
 

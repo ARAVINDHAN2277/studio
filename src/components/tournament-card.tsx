@@ -20,12 +20,15 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'MMM d') : 'N/A';
   const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'd, yyyy') : 'N/A';
   const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : 'Date not set';
+  
+  const registeredTeams = tournament.registeredTeams ?? 0;
+  const totalTeams = tournament.teams ?? 0;
 
   const canManage = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
   const canRegister = userProfile?.role === 'Team Manager';
-  const isFull = tournament.registeredTeams >= tournament.teams;
+  const isFull = registeredTeams >= totalTeams;
 
-  const registrationPercentage = (tournament.registeredTeams / tournament.teams) * 100;
+  const registrationPercentage = totalTeams > 0 ? (registeredTeams / totalTeams) * 100 : 0;
 
   return (
     <Card className="flex flex-col overflow-hidden transition-transform transform hover:-translate-y-1 hover:shadow-xl">
@@ -61,7 +64,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
                     <Users className="mr-2 h-4 w-4" />
                     <span>Teams Registered</span>
                 </div>
-                 <span>{tournament.registeredTeams} / {tournament.teams}</span>
+                 <span>{registeredTeams} / {totalTeams}</span>
             </div>
             <Progress value={registrationPercentage} aria-label={`${registrationPercentage}% of teams registered`} />
         </div>
