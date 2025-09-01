@@ -38,11 +38,12 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   useEffect(() => {
     if (canRegister && user) {
         setIsCheckingRegistration(true);
-        const unsubscribe = getRegisteredTeamForUser(tournament.id, user.uid, (team) => {
+        // This subscription can be expensive if you have many tournaments on the dashboard.
+        // For a real-world app, you might want to fetch this data on demand.
+        getRegisteredTeamForUser(tournament.id, user.uid, (team) => {
              setRegisteredTeam(team);
              setIsCheckingRegistration(false);
         });
-        return () => unsubscribe();
     } else {
         setIsCheckingRegistration(false);
     }
@@ -52,8 +53,8 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
   const renderButton = () => {
     if (canManage) {
         return (
-            <Link href={`/tournaments/${tournament.id}/registrations`} className="w-full">
-                <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage Registrations</Button>
+             <Link href={`/tournaments/${tournament.id}`} className="w-full">
+                <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage</Button>
             </Link>
         );
     }
