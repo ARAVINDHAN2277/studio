@@ -14,6 +14,7 @@ import {
   Unsubscribe,
   getDoc,
   runTransaction,
+  increment,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import type { Tournament, UserProfile, TeamStanding, Match, UserRole, Team } from './types';
@@ -100,7 +101,7 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
 
             const tournament = tournamentDoc.data() as Tournament;
 
-            if (tournament.registeredTeams >= tournament.teams) {
+            if ((tournament.registeredTeams || 0) >= tournament.teams) {
                 throw "This tournament is already full.";
             }
 
@@ -108,9 +109,9 @@ export async function registerTeam(teamData: Omit<Team, 'id'>) {
             const newTeamRef = doc(collection(db, "teams"));
             transaction.set(newTeamRef, teamData);
 
-            // Increment the registered teams count
+            // Increment the registered teams count using the atomic increment operator
             transaction.update(tournamentRef, {
-                registeredTeams: (tournament.registeredTeams || 0) + 1
+                registeredTeams: increment(1)
             });
         });
 
