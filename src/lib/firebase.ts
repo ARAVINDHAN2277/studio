@@ -25,7 +25,6 @@ const firebaseConfig = {
 // Initialize Firebase
 const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const auth: Auth = getAuth(app);
-auth.tenantId = firebaseConfig.authDomain;
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
