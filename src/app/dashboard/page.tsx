@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -10,6 +11,7 @@ import TournamentCard from "@/components/tournament-card";
 import Link from "next/link";
 import { getTournaments } from '@/lib/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/use-auth';
 
 const DashboardSkeleton = () => (
   <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -28,6 +30,7 @@ const DashboardSkeleton = () => (
 export default function DashboardPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
+  const { userProfile } = useAuth();
 
   useEffect(() => {
     async function fetchTournaments() {
@@ -50,12 +53,14 @@ export default function DashboardPage() {
           <h1 className="text-3xl font-bold tracking-tight">Tournaments</h1>
           <p className="text-muted-foreground">Browse, manage, and create your tournaments.</p>
         </div>
-        <Link href="/create-tournament">
-          <Button>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Create Tournament
-          </Button>
-        </Link>
+        {userProfile?.role === 'Organizer' && (
+           <Link href="/create-tournament">
+            <Button>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Create Tournament
+            </Button>
+          </Link>
+        )}
       </div>
 
        <div className="flex flex-col gap-4 md:flex-row">
@@ -99,12 +104,14 @@ export default function DashboardPage() {
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
             <h3 className="text-2xl font-semibold tracking-tight">No tournaments found</h3>
             <p className="text-sm text-muted-foreground mt-2">Get started by creating a new tournament.</p>
-            <Link href="/create-tournament" className='mt-4'>
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Create Tournament
-                </Button>
-            </Link>
+            {userProfile?.role === 'Organizer' && (
+                <Link href="/create-tournament" className='mt-4'>
+                    <Button>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Create Tournament
+                    </Button>
+                </Link>
+            )}
         </div>
       )}
     </div>

@@ -18,6 +18,7 @@ import { addTournament } from '@/lib/firestore';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useAuth } from '@/hooks/use-auth';
 
 const tournamentSchema = z.object({
   name: z.string().min(3, { message: 'Tournament name must be at least 3 characters.' }),
@@ -72,12 +73,14 @@ export default function CreateTournamentPage() {
   const { toast } = useToast();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isClient, setIsClient] = useState(false);
+  const { userProfile, loading: authLoading } = useAuth();
 
   useEffect(() => {
-    setIsClient(true);
-  }, []);
-  
+    if (!authLoading && userProfile?.role !== 'Organizer') {
+      router.push('/dashboard');
+    }
+  }, [userProfile, authLoading, router]);
+
   const form = useForm<z.infer<typeof tournamentSchema>>({
     resolver: zodResolver(tournamentSchema),
     defaultValues: {
@@ -108,7 +111,7 @@ export default function CreateTournamentPage() {
     }
   }
 
-  if (!isClient) {
+  if (authLoading || userProfile?.role !== 'Organizer') {
     return <CreateTournamentSkeleton />;
   }
 

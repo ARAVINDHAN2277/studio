@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,15 +7,17 @@ import { Calendar, Shield, Users } from 'lucide-react';
 import type { Tournament } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { useAuth } from '@/hooks/use-auth';
 
 interface TournamentCardProps {
   tournament: Tournament & { 'data-ai-hint'?: string };
 }
 
 export default function TournamentCard({ tournament }: TournamentCardProps) {
+  const { userProfile } = useAuth();
   const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'MMM d') : 'N/A';
   const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'd, yyyy') : 'N/A';
-  const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : tournament.date;
+  const dateRange = startDate !== 'N/A' && endDate !== 'N/A' ? `${startDate} - ${endDate}` : 'Date not set';
 
   return (
     <Card className="flex flex-col overflow-hidden transition-transform transform hover:-translate-y-1 hover:shadow-xl">
@@ -50,9 +53,15 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         </div>
       </CardContent>
       <CardFooter>
-        <Button className="w-full">
-          <Shield className="mr-2 h-4 w-4" /> Manage
-        </Button>
+        {userProfile?.role === 'Organizer' ? (
+           <Button className="w-full">
+            <Shield className="mr-2 h-4 w-4" /> Manage
+          </Button>
+        ) : (
+          <Button className="w-full" variant="secondary">
+            View Details
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );
