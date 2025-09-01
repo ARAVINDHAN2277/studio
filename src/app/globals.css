@@ -8,65 +8,58 @@ body {
 
 @layer base {
   :root {
-    --background: #ececec;       /* Light background */
-    --foreground: #0e1424;       /* Dark text */
-    --card: #adbbc6;             /* Card background */
-    --card-foreground: #0e1424;  /* Card text */
-    --popover: #ececec;
-    --popover-foreground: #0e1424;
-
-    --primary: #374254;          /* Primary actions */
-    --primary-foreground: #ececec;
-
-    --secondary: #8a8fa3;        /* Secondary actions */
-    --secondary-foreground: #ececec;
-
-    --muted: #adbbc6;
-    --muted-foreground: #374254;
-
-    --accent: #374254;
-    --accent-foreground: #ececec;
-
-    --destructive: #991b1b;      /* Red (kept for alerts/errors) */
-    --destructive-foreground: #ececec;
-
-    --border: #8a8fa3;
-    --input: #8a8fa3;
-    --ring: #374254;
-
+    --background: 0 0% 100%;
+    --foreground: 0 0% 0%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 0%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 0%;
+    --primary: 0 0% 0%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 95%;
+    --secondary-foreground: 0 0% 0%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 0% 95%;
+    --accent-foreground: 0 0% 0%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 0%;
     --radius: 0.5rem;
 
     /* Sidebar */
-    --sidebar-background: #0e1424;
-    --sidebar-foreground: #ececec;
-    --sidebar-primary: #adbbc6;
-    --sidebar-primary-foreground: #0e1424;
-    --sidebar-accent: #374254;
-    --sidebar-accent-foreground: #ececec;
-    --sidebar-border: #8a8fa3;
-    --sidebar-ring: #374254;
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 0 0% 100%;
+    --sidebar-primary: 0 0% 100%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 15%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 0 0% 15%;
+    --sidebar-ring: 0 0% 100%;
   }
 
   .dark {
-    --background: #0e1424;
-    --foreground: #ececec;
-    --card: #374254;
-    --card-foreground: #ececec;
-    --popover: #0e1424;
-    --popover-foreground: #ececec;
-    --primary: #adbbc6;
-    --primary-foreground: #0e1424;
-    --secondary: #8a8fa3;
-    --secondary-foreground: #ececec;
-    --muted: #374254;
-    --muted-foreground: #adbbc6;
-    --accent: #8a8fa3;
-    --accent-foreground: #ececec;
-    --destructive: #991b1b;
-    --destructive-foreground: #ececec;
-    --border: #8a8fa3;
-    --input: #8a8fa3;
-    --ring: #adbbc6;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 100%;
+    --card: 0 0% 0%;
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 0%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 15%;
+    --input: 0 0% 15%;
+    --ring: 0 0% 100%;
   }
 }
 
