@@ -15,6 +15,24 @@ const mockLeaderboard: TeamStanding[] = [
   { rank: 8, teamName: 'Stallions', played: 3, wins: 0, losses: 2, draws: 1, points: 1 },
 ];
 
+const TrophyIcon = ({ rank }: { rank: number }) => {
+    let colorClass = '';
+    switch (rank) {
+      case 1:
+        colorClass = 'text-yellow-500'; // Gold
+        break;
+      case 2:
+        colorClass = 'text-slate-400'; // Silver
+        break;
+      case 3:
+        colorClass = 'text-yellow-700'; // Bronze
+        break;
+      default:
+        return null;
+    }
+    return <Trophy className={`ml-2 h-5 w-5 ${colorClass}`} />;
+};
+
 export default function LeaderboardPage() {
   return (
     <div className="space-y-8">
@@ -61,11 +79,7 @@ export default function LeaderboardPage() {
                   <TableCell className="font-bold text-lg">
                     <div className="flex items-center">
                        {team.rank}
-                       {index < 3 && <Trophy className={`ml-2 h-5 w-5 ${
-                         index === 0 ? 'text-yellow-500' :
-                         index === 1 ? 'text-gray-400' :
-                         'text-yellow-700'
-                       }`} />}
+                       <TrophyIcon rank={team.rank} />
                     </div>
                   </TableCell>
                   <TableCell className="font-medium">{team.teamName}</TableCell>

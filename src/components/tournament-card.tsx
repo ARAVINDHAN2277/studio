@@ -25,7 +25,7 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         <Badge
           className={cn(
             'absolute top-2 right-2',
-            'bg-gradient-to-r from-primary to-accent text-primary-foreground'
+            'bg-primary text-primary-foreground'
           )}
         >
           {tournament.sport}

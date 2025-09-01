@@ -11,7 +11,7 @@ export default function Home() {
         <div className="container mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="animate-fade-in-down">
-              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-primary to-accent">
+              <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-primary">
                 TourneyGrid
               </h1>
               <p className="mt-4 max-w-2xl text-lg md:text-xl text-muted-foreground">
