@@ -2,7 +2,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getTournament, getPendingRegistrations, updateTeamRegistrationStatus } from '@/lib/firestore';
+import { getTournamentOnce, getPendingRegistrations, updateTeamRegistrationStatus } from '@/lib/firestore';
 import { Tournament, Team } from '@/lib/types';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
@@ -52,24 +52,33 @@ export default function ManageRegistrationsPage() {
             return;
         }
 
-        if (!authLoading) {
+        if (!authLoading && user) {
             async function fetchData() {
-                const fetchedTournament = await getTournament(tournamentId);
-                if (!fetchedTournament || fetchedTournament.organizerId !== user?.uid) {
-                    toast({ variant: 'destructive', title: 'Unauthorized', description: "You don't have access to this page." });
-                    router.push('/dashboard');
-                    return;
-                }
-                setTournament(fetchedTournament);
-                
-                const unsubscribe = getPendingRegistrations(tournamentId, (teams) => {
-                    setPendingTeams(teams);
-                    setLoadingData(false);
-                });
+                try {
+                    const fetchedTournament = await getTournamentOnce(tournamentId);
+                    if (!fetchedTournament || fetchedTournament.organizerId !== user.uid) {
+                        toast({ variant: 'destructive', title: 'Unauthorized', description: "You don't have access to this page." });
+                        router.push('/dashboard');
+                        return;
+                    }
+                    setTournament(fetchedTournament);
+                    
+                    const unsubscribe = getPendingRegistrations(tournamentId, (teams) => {
+                        setPendingTeams(teams);
+                        setLoadingData(false);
+                    });
 
-                return () => unsubscribe();
+                    return () => unsubscribe();
+                } catch (error) {
+                    console.error("Failed to fetch data:", error);
+                    toast({ variant: 'destructive', title: 'Error', description: "Could not load registration data."});
+                    router.push('/dashboard');
+                }
             }
             fetchData();
+        } else if (!authLoading && !user) {
+            toast({ variant: 'destructive', title: 'Unauthorized', description: "You must be logged in to view this page." });
+            router.push('/auth');
         }
     }, [tournamentId, authLoading, user, router, toast]);
 
