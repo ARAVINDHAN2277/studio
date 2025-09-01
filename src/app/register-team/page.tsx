@@ -49,7 +49,7 @@ export default function TeamRegistrationPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="container mx-auto max-w-4xl py-12">
       <Card>
         <CardHeader>
           <CardTitle>Team Registration</CardTitle>

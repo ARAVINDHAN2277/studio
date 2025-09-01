@@ -5,7 +5,7 @@ import Image from 'next/image';
 
 export default function Home() {
   return (
-    <div className="flex flex-col min-h-[calc(100vh-14rem)]">
+    <div className="flex flex-col min-h-[calc(100vh-14rem)] -mx-4 sm:-mx-6 lg:-mx-8">
       {/* Hero Section */}
       <section className="py-20 md:py-32">
         <div className="container mx-auto px-4">
