@@ -49,8 +49,8 @@ export function getTournaments(callback: (data: Tournament[]) => void): Unsubscr
     });
 }
 
-export function getTournament(id: string, callback: (data: Tournament | null) => void): Unsubscribe {
-    const docRef = doc(db, 'tournaments', id);
+export function getTournament(tournamentId: string, callback: (data: Tournament | null) => void): Unsubscribe {
+    const docRef = doc(db, 'tournaments', tournamentId);
     return onSnapshot(docRef, (docSnap) => {
         if (docSnap.exists()) {
             callback({ id: docSnap.id, ...docSnap.data() } as Tournament);
@@ -58,6 +58,15 @@ export function getTournament(id: string, callback: (data: Tournament | null) =>
             callback(null);
         }
     });
+}
+
+export async function getTournamentOnce(id: string): Promise<Tournament | null> {
+    const docRef = doc(db, 'tournaments', id);
+    const docSnap = await getDoc(docRef);
+    if (docSnap.exists()) {
+        return { id: docSnap.id, ...docSnap.data() } as Tournament;
+    }
+    return null;
 }
 
 export async function updateTournamentSchedule(tournamentId: string, schedule: string, status: 'pending' | 'approved') {

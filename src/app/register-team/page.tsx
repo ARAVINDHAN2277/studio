@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { PlusCircle, Trash2, Loader2, ArrowLeft, CheckCircle, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { getTournament, registerTeam, getRegisteredTeamForUser } from '@/lib/firestore';
+import { getTournamentOnce, registerTeam, getRegisteredTeamForUser } from '@/lib/firestore';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/use-auth';
@@ -100,20 +100,29 @@ function TeamRegistrationFormComponent() {
     if (!user) return; // Wait for user to be available
 
     async function fetchTournamentData() {
+        setLoadingTournament(true);
         try {
-            const [fetchedTournament, alreadyRegisteredTeam] = await Promise.all([
-                getTournament(tournamentId!),
-                getRegisteredTeamForUser(tournamentId, user!.uid),
-            ]);
-
+            const fetchedTournament = await getTournamentOnce(tournamentId!);
             if (!fetchedTournament) {
                 throw new Error('Tournament not found.');
             }
-            if (fetchedTournament.registeredTeams >= fetchedTournament.teams && !alreadyRegisteredTeam) {
-                throw new Error('This tournament is already full.');
-            }
+            
+            // This can be fetched in parallel after we confirm the tournament exists
+            const unsub = getRegisteredTeamForUser(tournamentId, user!.uid, (team) => {
+                 setRegisteredTeam(team);
+                 // Check if tournament is full only if user is not already registered
+                 if (fetchedTournament.registeredTeams >= fetchedTournament.teams && !team) {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Registration Closed',
+                        description: 'This tournament is already full.',
+                    });
+                    router.push('/dashboard');
+                 }
+            });
+            
             setTournament(fetchedTournament);
-            setRegisteredTeam(alreadyRegisteredTeam);
+            return () => unsub(); // Return cleanup function
 
         } catch (error: any) {
             console.error("Failed to fetch tournament data:", error);
@@ -127,7 +136,13 @@ function TeamRegistrationFormComponent() {
             setLoadingTournament(false);
         }
     }
-    fetchTournamentData();
+    
+    const cleanupPromise = fetchTournamentData();
+    
+    return () => {
+        cleanupPromise.then(cleanup => cleanup && cleanup());
+    }
+
   }, [tournamentId, user, toast, router]);
 
 
@@ -186,7 +201,7 @@ function TeamRegistrationFormComponent() {
                     <CardDescription>Could not load tournament details.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p>The tournament you are trying to register for could not be found or is full. Please return to the dashboard.</p>
+                    <p>The tournament you are trying to register for could not be found. Please return to the dashboard.</p>
                 </CardContent>
                 <CardFooter>
                      <Link href="/dashboard">
