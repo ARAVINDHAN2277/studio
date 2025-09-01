@@ -5,6 +5,7 @@ export interface Tournament {
   date: string;
   teams: number;
   imageUrl: string;
+  'data-ai-hint'?: string;
 }
 
 export interface Match {
