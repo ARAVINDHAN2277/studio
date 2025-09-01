@@ -40,7 +40,8 @@ const NavLink = ({ href, children }: { href: string; children: React.ReactNode }
 };
 
 const UserProfileButton = () => {
-    const { user, userProfile, signOutUser } = useAuth();
+    const { user, signOutUser } = useAuth();
+    const userProfile = { displayName: user?.displayName, photoURL: user?.photoURL };
     
     if (!user) {
         return (
@@ -85,16 +86,16 @@ export default function ClientHeader() {
   }, [])
 
   const availableNavLinks = navLinks.filter(link => 
-    userProfile && link.roles.includes(userProfile.role)
+    !userProfile || link.roles.includes(userProfile.role)
   );
   
   const showRegisterTeamLink = !user || (userProfile && userProfile.role === 'Team Manager');
 
   const handleRegisterTeamClick = (e: React.MouseEvent) => {
+    e.preventDefault();
     if (!user) {
-        e.preventDefault();
         router.push('/auth?tab=login');
-    } else {
+    } else if (userProfile?.role === 'Team Manager') {
         router.push('/register-team');
     }
   }
