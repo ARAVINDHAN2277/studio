@@ -7,11 +7,10 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { GridIcon, Menu, User, LogOut, Search } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
-import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { Input } from './ui/input';
-import { Badge } from './ui/badge';
+import { Skeleton } from './ui/skeleton';
 
 const navLinks = [
   { href: '/dashboard', label: 'Tournaments' },
@@ -41,8 +40,12 @@ const NavLink = ({ href, children }: { href: string; children: React.ReactNode }
 };
 
 const UserProfileButton = () => {
-    const { user, userProfile, signOutUser } = useAuth();
+    const { user, userProfile, loading, signOutUser } = useAuth();
     
+    if (loading) {
+        return <Skeleton className="h-9 w-24" />;
+    }
+
     if (!user || !userProfile) {
         return (
              <div className="flex items-center gap-2">
@@ -81,16 +84,10 @@ const UserProfileButton = () => {
 }
 
 export default function ClientHeader() {
-  const [isClient, setIsClient] = useState(false)
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, loading } = useAuth();
   const router = useRouter();
 
-  useEffect(() => {
-    setIsClient(true)
-  }, [])
-
-  
-  const showRegisterTeamLink = !user || (userProfile && userProfile.role === 'Team Manager');
+  const showRegisterTeamLink = loading || !user || (userProfile && userProfile.role === 'Team Manager');
 
   const handleRegisterTeamClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -104,8 +101,6 @@ export default function ClientHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center">
-        {isClient ? (
-          <>
             <div className="mr-4 hidden md:flex">
               <Link href="/" className="mr-6 flex items-center space-x-2">
                 <GridIcon className="h-6 w-6 text-primary" />
@@ -166,10 +161,6 @@ export default function ClientHeader() {
               
               <UserProfileButton />
             </div>
-          </>
-        ) : (
-          <div className="w-full h-full"></div>
-        )}
       </div>
     </header>
   );
