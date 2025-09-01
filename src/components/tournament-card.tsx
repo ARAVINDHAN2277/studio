@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Shield, Users, CheckCircle } from 'lucide-react';
+import { Calendar, Shield, Users, CheckCircle, Eye } from 'lucide-react';
 import type { Tournament, Team } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
@@ -53,7 +53,11 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
 
   const renderButton = () => {
     if (canManage) {
-        return <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage</Button>;
+        return (
+            <Link href={`/tournaments/${tournament.id}`} className="w-full">
+                <Button className="w-full"><Shield className="mr-2 h-4 w-4" /> Manage</Button>
+            </Link>
+        );
     }
 
     if (canRegister) {
@@ -73,7 +77,11 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         );
     }
 
-    return <Button className="w-full" variant="secondary">View Details</Button>;
+    return (
+        <Link href={`/tournaments/${tournament.id}`} className="w-full">
+            <Button className="w-full" variant="secondary"><Eye className="mr-2 h-4 w-4" /> View Details</Button>
+        </Link>
+    );
   }
 
   return (
@@ -82,8 +90,8 @@ export default function TournamentCard({ tournament }: TournamentCardProps) {
         <Image
           src={tournament.imageUrl}
           alt={tournament.name}
-          layout="fill"
-          objectFit="cover"
+          fill
+          style={{ objectFit: 'cover' }}
           className="bg-muted"
           data-ai-hint={tournament['data-ai-hint']}
         />
