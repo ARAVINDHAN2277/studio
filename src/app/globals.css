@@ -8,27 +8,28 @@ body {
 
 @layer base {
   :root {
-    --background: 240 6% 96%; /* #f2f2f4 */
-    --foreground: 224 71% 4%; /* #09090b */
-    --card: 240 6% 96%; /* #f2f2f4 */
-    --card-foreground: 224 71% 4%; /* #09090b */
-    --popover: 240 6% 96%; /* #f2f2f4 */
-    --popover-foreground: 224 71% 4%; /* #09090b */
-    --primary: 221 83% 53%; /* #2563eb */
-    --primary-foreground: 210 20% 98%; /* #f9fafb */
-    --secondary: 215 28% 95%; /* #f1f5f9 */
-    --secondary-foreground: 224 71% 4%; /* #09090b */
-    --muted: 215 28% 95%; /* #f1f5f9 */
-    --muted-foreground: 215 20% 65%; /* #a1a1aa */
-    --accent: 215 28% 95%; /* #f1f5f9 */
-    --accent-foreground: 224 71% 4%; /* #09090b */
-    --destructive: 0 84% 60%; /* #f43f5e */
-    --destructive-foreground: 210 20% 98%; /* #f9fafb */
-    --border: 215 20% 90%; /* #e4e4e7 */
-    --input: 215 20% 90%; /* #e4e4e7 */
-    --ring: 221 83% 53%; /* #2563eb */
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 240 5.9% 10%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 240 4.9% 83.9%;
     --radius: 0.5rem;
   }
+
   .dark {
     --background: #0e1424;
     --foreground: #ececec;
@@ -44,16 +45,13 @@ body {
     --muted-foreground: #adbbc6;
     --accent: #8a8fa3;
     --accent-foreground: #ececec;
-    --destructive: 0 63% 31%; /* #991b1b */
-    --destructive-foreground: 210 40% 98%;
+    --destructive: #991b1b;
+    --destructive-foreground: #ececec;
     --border: #8a8fa3;
     --input: #8a8fa3;
     --ring: #adbbc6;
-    --chart-1: #adbbc6;
-    --chart-2: #8a8fa3;
-    --chart-3: #374254;
-    --chart-4: #ececec;
-    --chart-5: #0e1424;
+
+    /* Sidebar */
     --sidebar-background: #0e1424;
     --sidebar-foreground: #ececec;
     --sidebar-primary: #adbbc6;
