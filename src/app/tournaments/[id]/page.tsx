@@ -7,7 +7,7 @@ import { Tournament, Team } from '@/lib/types';
 import { useParams, useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar, Users, Shield, Trophy, Loader2 } from 'lucide-react';
+import { Calendar, Users, Shield, Trophy, Loader2, ListOrdered } from 'lucide-react';
 import { format } from 'date-fns';
 import Image from 'next/image';
 import { useAuth } from '@/hooks/use-auth';
@@ -142,7 +142,7 @@ export default function TournamentDetailPage() {
     const startDate = tournament.startDate?.toDate ? format(tournament.startDate.toDate(), 'PPP') : 'N/A';
     const endDate = tournament.endDate?.toDate ? format(tournament.endDate.toDate(), 'PPP') : 'N/A';
     const isOrganizer = userProfile?.role === 'Organizer' && user?.uid === tournament.organizerId;
-    const registrationPercentage = tournament.teams > 0 ? ((tournament.registeredTeams || 0) / tournament.teams) * 100 : 0;
+    const registrationPercentage = tournament.teams > 0 ? ((approvedTeams.length || 0) / tournament.teams) * 100 : 0;
     const areAllTeamsApproved = approvedTeams.length === tournament.teams;
     
     const canShowScheduleGenerator = isOrganizer && areAllTeamsApproved && !tournament.schedule;
@@ -209,7 +209,7 @@ export default function TournamentDetailPage() {
                         <div className="space-y-2">
                              <div className="flex justify-between items-center text-md text-muted-foreground">
                                 <span>Teams Approved</span>
-                                <span>{tournament.registeredTeams} / {tournament.teams}</span>
+                                <span>{approvedTeams.length} / {tournament.teams}</span>
                             </div>
                             <Progress value={registrationPercentage} aria-label={`${registrationPercentage}% of teams registered`} />
                         </div>
@@ -242,6 +242,18 @@ export default function TournamentDetailPage() {
                              </div>
                          )}
                     </div>
+                     
+                    {canShowApprovedSchedule && !isOrganizer && (
+                        <div className="space-y-4">
+                             <h3 className="text-xl font-semibold">Schedule</h3>
+                             <Link href={`/schedule?tournamentId=${tournament.id}`}>
+                                <Button variant="outline" className="w-full">
+                                    <ListOrdered className="mr-2 h-4 w-4" />
+                                    View Official Schedule
+                                </Button>
+                             </Link>
+                        </div>
+                    )}
                 </CardContent>
             </Card>
 
@@ -290,7 +302,7 @@ export default function TournamentDetailPage() {
                 </Card>
             )}
             
-            {canShowApprovedSchedule && (
+            {canShowApprovedSchedule && isOrganizer && (
                 <Card>
                     <CardHeader>
                         <CardTitle>Official Tournament Schedule</CardTitle>

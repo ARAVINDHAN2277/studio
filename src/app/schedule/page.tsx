@@ -1,13 +1,14 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, MapPin, Swords } from "lucide-react";
 import type { Tournament } from "@/lib/types";
 import { getTournaments } from '@/lib/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useSearchParams } from 'next/navigation';
 
 const parseSchedule = (scheduleText: string) => {
     if (!scheduleText) return [];
@@ -33,9 +34,11 @@ const parseSchedule = (scheduleText: string) => {
     });
 }
 
-export default function SchedulePage() {
+function SchedulePageComponent() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
+  const searchParams = useSearchParams();
+  const defaultTournamentId = searchParams.get('tournamentId');
 
   useEffect(() => {
     const unsubscribe = getTournaments((data) => {
@@ -63,7 +66,7 @@ export default function SchedulePage() {
                 {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
             </div>
          ) : tournaments.length > 0 ? (
-          <Accordion type="single" collapsible className="w-full">
+          <Accordion type="single" collapsible className="w-full" defaultValue={defaultTournamentId || undefined}>
             {tournaments.map((tournament) => (
                <AccordionItem value={tournament.id} key={tournament.id}>
                 <AccordionTrigger className='text-xl hover:no-underline'>
@@ -118,4 +121,12 @@ export default function SchedulePage() {
       </Card>
     </div>
   );
+}
+
+export default function SchedulePage() {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <SchedulePageComponent />
+        </Suspense>
+    )
 }
