@@ -1,22 +1,21 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { CalendarDays, List, MapPin, Clock } from "lucide-react";
-import type { Match } from "@/lib/types";
-import { getMatches } from '@/lib/firestore';
+import { CalendarDays, List } from "lucide-react";
+import type { Tournament } from "@/lib/types";
+import { getTournaments } from '@/lib/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 export default function SchedulePage() {
-  const [matches, setMatches] = useState<Match[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = getMatches((data) => {
-        setMatches(data);
+    const unsubscribe = getTournaments((data) => {
+        setTournaments(data.filter(t => t.schedule && t.scheduleStatus === 'approved'));
         setLoading(false);
     });
     return () => unsubscribe();
@@ -25,83 +24,46 @@ export default function SchedulePage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Match Schedule</h1>
-        <p className="text-muted-foreground">Find details about upcoming, live, and finished matches.</p>
+        <h1 className="text-3xl font-bold tracking-tight">Match Schedules</h1>
+        <p className="text-muted-foreground">Find official schedules for all approved tournaments.</p>
       </div>
-      <Tabs defaultValue="list">
-        <TabsList>
-          <TabsTrigger value="list"><List className="mr-2 h-4 w-4" />List View</TabsTrigger>
-          <TabsTrigger value="calendar"><CalendarDays className="mr-2 h-4 w-4" />Calendar View</TabsTrigger>
-        </TabsList>
-        <TabsContent value="list">
-          <Card>
-            <CardHeader>
-              <CardTitle>All Matches</CardTitle>
-              <CardDescription>A complete list of all matches in the tournament.</CardDescription>
-            </CardHeader>
-            <CardContent>
-             {loading ? (
-                <div className="space-y-2">
-                    {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
-                </div>
-             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Match</TableHead>
-                    <TableHead>Details</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {matches.map((match) => (
-                    <TableRow key={match.id}>
-                      <TableCell>
-                        <div className="font-medium">{match.teamA}</div>
-                        <div className="text-sm text-muted-foreground">vs</div>
-                        <div className="font-medium">{match.teamB}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center text-sm">
-                          <CalendarDays className="mr-2 h-4 w-4 text-muted-foreground" />
-                          <span>{match.date.toDate().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
-                        </div>
-                        <div className="flex items-center text-sm text-muted-foreground mt-1">
-                          <Clock className="mr-2 h-4 w-4" />
-                          <span>{match.time}</span>
-                          <span className="mx-2">|</span>
-                          <MapPin className="mr-2 h-4 w-4" />
-                           <span>{match.venue}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant={match.status === 'Live' ? 'destructive' : match.status === 'Finished' ? 'secondary' : 'default'} className="capitalize">
-                          {match.status}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-             )}
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="calendar">
-          <Card>
-            <CardHeader>
-               <CardTitle>Calendar View</CardTitle>
-               <CardDescription>A calendar view of the tournament schedule.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex items-center justify-center h-96">
-                <div className="text-center">
-                    <CalendarDays className="mx-auto h-12 w-12 text-muted-foreground" />
-                    <p className="mt-4 text-muted-foreground">Calendar view is coming soon!</p>
-                </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+      
+      <Card>
+        <CardHeader>
+          <CardTitle>Official Schedules</CardTitle>
+          <CardDescription>A complete list of all approved match schedules.</CardDescription>
+        </CardHeader>
+        <CardContent>
+         {loading ? (
+            <div className="space-y-4">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-20 w-full" />)}
+            </div>
+         ) : tournaments.length > 0 ? (
+          <Accordion type="single" collapsible className="w-full">
+            {tournaments.map((tournament) => (
+               <AccordionItem value={tournament.id} key={tournament.id}>
+                <AccordionTrigger className='text-xl hover:no-underline'>
+                    {tournament.name}
+                </AccordionTrigger>
+                <AccordionContent>
+                   <Card className="bg-muted/50 max-h-[600px] overflow-y-auto">
+                        <CardContent className="p-6">
+                            <pre className="whitespace-pre-wrap text-sm font-mono">{tournament.schedule}</pre>
+                        </CardContent>
+                    </Card>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+         ) : (
+            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
+                <CalendarDays className="mx-auto h-12 w-12 text-muted-foreground" />
+                <h3 className="text-2xl font-semibold tracking-tight mt-4">No Schedules Published</h3>
+                <p className="text-sm text-muted-foreground mt-2">Schedules will appear here once they are approved by the organizers.</p>
+            </div>
+         )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
