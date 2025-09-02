@@ -3,19 +3,33 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Users } from "lucide-react";
+import { CalendarDays, MapPin, Swords } from "lucide-react";
 import type { Tournament } from "@/lib/types";
 import { getTournaments } from '@/lib/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const parseSchedule = (scheduleText: string) => {
+    if (!scheduleText) return [];
     const rounds = scheduleText.split('\n\n').filter(r => r.trim().startsWith('Round'));
     return rounds.map(roundBlock => {
         const lines = roundBlock.trim().split('\n');
-        const roundTitle = lines[0];
-        const matches = lines.slice(1).map(line => line.trim());
-        return { roundTitle, matches };
+        const roundTitleLine = lines[0] || '';
+        const matches = lines.slice(1).map(line => {
+            const parts = line.trim().split(' at ');
+            const teamsPart = parts[0] || '';
+            const venue = parts[1] || 'N/A';
+            const teams = teamsPart.split(' vs ');
+            const teamA = teams[0] || 'TBA';
+            const teamB = teams[1] || 'TBA';
+            return { teamA, teamB, venue };
+        });
+        
+        // Extract date from round title, e.g., "Round 1 (Friday, 1, September, 2025):"
+        const dateMatch = roundTitleLine.match(/\(([^)]+)\)/);
+        const roundDate = dateMatch ? dateMatch[1] : 'Date TBD';
+
+        return { roundTitle: roundTitleLine.split('(')[0].trim(), roundDate, matches };
     });
 }
 
@@ -56,19 +70,36 @@ export default function SchedulePage() {
                     {tournament.name}
                 </AccordionTrigger>
                 <AccordionContent>
-                   <div className="space-y-6">
+                   <div className="space-y-6 pl-2 border-l-2 border-primary/20 ml-1">
                         {tournament.schedule && parseSchedule(tournament.schedule).map((round, index) => (
-                            <div key={index}>
-                                <h3 className="text-lg font-semibold mb-2">{round.roundTitle}</h3>
-                                <Card className="bg-muted/50">
-                                    <CardContent className="p-4 space-y-3">
-                                        {round.matches.map((match, matchIndex) => (
-                                            <div key={matchIndex} className="flex items-center justify-between p-3 bg-background rounded-md">
-                                                <span className="font-mono text-sm">{match}</span>
-                                            </div>
-                                        ))}
-                                    </CardContent>
-                                </Card>
+                            <div key={index} className="space-y-4">
+                                <div className="flex items-center gap-3">
+                                    <div className="bg-primary/10 p-2 rounded-full">
+                                        <CalendarDays className="h-5 w-5 text-primary" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-lg font-semibold">{round.roundTitle}</h3>
+                                        <p className="text-sm text-muted-foreground">{round.roundDate}</p>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-3 pl-4">
+                                    {round.matches.map((match, matchIndex) => (
+                                        <Card key={matchIndex} className="bg-background/50 hover:bg-accent/50 transition-colors">
+                                           <CardContent className="p-4 flex items-center justify-between">
+                                                <div className="flex items-center gap-4 text-lg font-medium">
+                                                    <span>{match.teamA}</span>
+                                                    <Swords className="h-5 w-5 text-muted-foreground" />
+                                                    <span>{match.teamB}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                                    <MapPin className="h-4 w-4" />
+                                                    <span>{match.venue}</span>
+                                                </div>
+                                           </CardContent>
+                                        </Card>
+                                    ))}
+                                </div>
                             </div>
                         ))}
                    </div>
