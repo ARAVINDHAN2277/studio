@@ -32,25 +32,25 @@ body {
   }
 
   .dark {
-    /* Dark minimalist palette */
-    --background: 221 45% 8%;     /* #0e1424 */
-    --foreground: 0 0% 95%;       /* #ececec */
+    /* New Dark Theme */
+    --background: 222 47% 11%;      /* Deep Slate Blue */
+    --foreground: 210 40% 98%;      /* Soft Off-white */
 
-    --card: 223 20% 27%;          /* #374254 */
-    --card-foreground: 0 0% 95%;  /* Light text */
+    --card: 222 47% 14%;          /* Slightly Lighter Slate */
+    --card-foreground: 210 40% 98%;
 
-    --primary: 220 15% 60%;       /* #8a8fa3 */
-    --primary-foreground: 221 45% 8%; /* Dark bg text */
+    --primary: 180 90% 45%;       /* Vibrant Cyan */
+    --primary-foreground: 222 47% 11%;
 
-    --secondary: 210 15% 65%;     /* #adbbc6 */
-    --secondary-foreground: 221 45% 8%;
+    --secondary: 217 33% 17%;     /* Darker Slate for secondary elements */
+    --secondary-foreground: 210 40% 98%;
 
-    --muted: 220 10% 45%;         /* Muted blue-gray text */
-    --muted-foreground: 220 15% 70%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
 
-    --border: 210 15% 65%;        /* #adbbc6 */
-    --input: 210 15% 65%;
-    --ring: 220 15% 60%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
+    --ring: 180 90% 45%;
   }
 }
 
