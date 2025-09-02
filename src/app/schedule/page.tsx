@@ -3,11 +3,21 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, List } from "lucide-react";
+import { CalendarDays, Users } from "lucide-react";
 import type { Tournament } from "@/lib/types";
 import { getTournaments } from '@/lib/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
+const parseSchedule = (scheduleText: string) => {
+    const rounds = scheduleText.split('\n\n').filter(r => r.trim().startsWith('Round'));
+    return rounds.map(roundBlock => {
+        const lines = roundBlock.trim().split('\n');
+        const roundTitle = lines[0];
+        const matches = lines.slice(1).map(line => line.trim());
+        return { roundTitle, matches };
+    });
+}
 
 export default function SchedulePage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -46,11 +56,22 @@ export default function SchedulePage() {
                     {tournament.name}
                 </AccordionTrigger>
                 <AccordionContent>
-                   <Card className="bg-muted/50 max-h-[600px] overflow-y-auto">
-                        <CardContent className="p-6">
-                            <pre className="whitespace-pre-wrap text-sm font-mono">{tournament.schedule}</pre>
-                        </CardContent>
-                    </Card>
+                   <div className="space-y-6">
+                        {tournament.schedule && parseSchedule(tournament.schedule).map((round, index) => (
+                            <div key={index}>
+                                <h3 className="text-lg font-semibold mb-2">{round.roundTitle}</h3>
+                                <Card className="bg-muted/50">
+                                    <CardContent className="p-4 space-y-3">
+                                        {round.matches.map((match, matchIndex) => (
+                                            <div key={matchIndex} className="flex items-center justify-between p-3 bg-background rounded-md">
+                                                <span className="font-mono text-sm">{match}</span>
+                                            </div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            </div>
+                        ))}
+                   </div>
                 </AccordionContent>
               </AccordionItem>
             ))}

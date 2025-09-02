@@ -343,22 +343,6 @@ class RoundRobinScheduler {
         }
       }
     }
-    
-    scheduleText += "\nSchedule Statistics:\n";
-    scheduleText += `Total teams: ${this.numTeams}\n`;
-    scheduleText += `Total rounds: ${roundMap.size}\n`;
-    scheduleText += `Total matches: ${schedule.length}\n`;
-    scheduleText += `Start date: ${formatter.format(this.startDate)}\n`;
-    
-    // Find the end date
-    let endDate = this.startDate;
-    for (const match of schedule) {
-      if (match.getMatchDate() > endDate) {
-        endDate = match.getMatchDate();
-      }
-    }
-    scheduleText += `End date: ${formatter.format(endDate)}\n`;
-    scheduleText += `Total travel distance for away teams: ${this.calculateTotalDistance(schedule).toFixed(2)} km\n`;
 
     return scheduleText;
   }
